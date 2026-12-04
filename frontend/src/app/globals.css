@@ -1,0 +1,166 @@
+/* Tailwind v4: single import replaces the v3 @tailwind directives.
+   @config keeps the existing v3-style tailwind.config.ts (theme tokens,
+   content globs, plugins) without rewriting it into CSS @theme. */
+@import "tailwindcss";
+@config "../../tailwind.config.ts";
+
+/* ─────────────────────────────────────────────────────────────────────
+   INFINRG · INFINITE ENERGY — design tokens (Phase 5 · Slice 1.1)
+
+   All tokens declared as CSS custom properties on :root with a
+   data-theme="light" default and a data-theme="dark" stub. Components
+   consume them via Tailwind utility classes resolved through the
+   tailwind.config.ts theme extension.
+
+   Legacy --background / --foreground retained until Slice 14.
+   ───────────────────────────────────────────────────────────────────── */
+
+:root,
+:root[data-theme='light'] {
+  /* Legacy (kept for parity until Slice 14) */
+  --background: #fafaf9;
+  --foreground: #0a0a0a;
+
+  /* Brand — wordmark */
+  --wtb-brand-ink: #0a0a0a;
+  --wtb-brand-paper: #fafaf9;
+  --wtb-brand-green-50:  #f5faec;
+  --wtb-brand-green-100: #eaf5d8;
+  --wtb-brand-green-300: #b8dd7e;
+  --wtb-brand-green-500: #76bc21;
+  --wtb-brand-green-600: #5fa31a;
+  --wtb-brand-green-700: #4a7c2a;
+  --wtb-brand-gradient: linear-gradient(94deg, #76bc21 0%, #4a7c2a 100%);
+
+  /* Neutral — warm stone */
+  --wtb-stone-50:  #fafaf9;
+  --wtb-stone-100: #f5f5f4;
+  --wtb-stone-200: #e7e5e4;
+  --wtb-stone-300: #d6d3d1;
+  --wtb-stone-500: #78716c;
+  --wtb-stone-700: #44403c;
+  --wtb-stone-900: #1c1917;
+  --wtb-stone-950: #0c0a09;
+
+  /* Signal */
+  --wtb-signal-proceed:        #76bc21;
+  --wtb-signal-proceed-soft:   #eaf5d8;
+  --wtb-signal-halt:           #e11d48;
+  --wtb-signal-halt-soft:      #ffe4e6;
+  --wtb-signal-conditional:    #f59e0b;
+  --wtb-signal-conditional-soft:#fef3c7;
+  --wtb-signal-info:           #5b6cff;
+  --wtb-signal-info-soft:      #e8ebff;
+
+  /* Semantic surface */
+  --wtb-surface-canvas:   var(--wtb-stone-50);
+  --wtb-surface-sheet:    #ffffff;
+  --wtb-surface-elevated: #ffffff;
+  --wtb-surface-sunken:   var(--wtb-stone-100);
+
+  /* Semantic text */
+  --wtb-text-primary:   var(--wtb-stone-900);
+  --wtb-text-secondary: var(--wtb-stone-700);
+  --wtb-text-muted:     var(--wtb-stone-500);
+  --wtb-text-inverse:   #ffffff;
+
+  /* Semantic border */
+  --wtb-border-subtle: var(--wtb-stone-200);
+  --wtb-border-strong: var(--wtb-stone-300);
+  --wtb-border-focus:  var(--wtb-brand-green-500);
+
+  /* Map overlay (legible over any tile) */
+  --wtb-overlay-scrim: rgba(12, 10, 9, 0.32);
+  --wtb-overlay-sheet: rgba(255, 255, 255, 0.92);
+  --wtb-overlay-card:  rgba(255, 255, 255, 0.96);
+  --wtb-overlay-pill:  rgba(12, 10, 9, 0.78);
+
+  /* Elevation */
+  --wtb-shadow-float:
+    0 1px 2px rgba(12, 10, 9, 0.04),
+    0 4px 12px rgba(12, 10, 9, 0.06),
+    0 1px 0 rgba(12, 10, 9, 0.04);
+  --wtb-shadow-modal:
+    0 8px 24px rgba(12, 10, 9, 0.08),
+    0 24px 64px rgba(12, 10, 9, 0.12);
+  --wtb-shadow-focus-green: 0 0 0 3px rgba(118, 188, 33, 0.35);
+  --wtb-shadow-focus-info:  0 0 0 3px rgba(91, 108, 255, 0.35);
+
+  /* Radius */
+  --wtb-radius-sm: 6px;
+  --wtb-radius-md: 10px;
+  --wtb-radius-lg: 16px;
+  --wtb-radius-full: 9999px;
+
+  /* Motion — duration */
+  --wtb-duration-instant: 0ms;
+  --wtb-duration-micro:   120ms;
+  --wtb-duration-short:   200ms;
+  --wtb-duration-medium:  320ms;
+  --wtb-duration-long:    480ms;
+  --wtb-duration-narrative: 800ms;
+
+  /* Motion — easing */
+  --wtb-ease-out-expo:    cubic-bezier(0.16, 1, 0.3, 1);
+  --wtb-ease-in-out-quart: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Z-index (six layers, no exceptions) */
+  --wtb-z-chrome:    25;
+  --wtb-z-slot:      30;
+  --wtb-z-topbar:    40;
+  --wtb-z-modal:     50;
+  --wtb-z-palette:   60;
+  --wtb-z-toast:     70;
+}
+
+/* Dark-mode stub — populated in a later phase per Phase 3 §A.1 */
+:root[data-theme='dark'] {
+  --wtb-surface-canvas:   var(--wtb-stone-950);
+  --wtb-surface-sheet:    var(--wtb-stone-900);
+  --wtb-surface-elevated: var(--wtb-stone-900);
+  --wtb-surface-sunken:   #050403;
+  --wtb-text-primary:     #ffffff;
+  --wtb-text-secondary:   var(--wtb-stone-300);
+  --wtb-text-muted:       var(--wtb-stone-500);
+  --wtb-border-subtle:    var(--wtb-stone-700);
+  --wtb-border-strong:    var(--wtb-stone-500);
+  --wtb-overlay-sheet:    rgba(12, 10, 9, 0.92);
+  --wtb-overlay-card:     rgba(28, 25, 23, 0.96);
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-feature-settings: 'cv11', 'ss01' 0;
+}
+
+/* Tabular numerals utility — opt-in per Phase 3 §A.2 */
+.tabular-nums-strict {
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* Reduced-motion contract — clamp narrative/long to short */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --wtb-duration-medium: var(--wtb-duration-short);
+    --wtb-duration-long:   var(--wtb-duration-short);
+    --wtb-duration-narrative: var(--wtb-duration-short);
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: var(--wtb-duration-short) !important;
+    transition-duration: var(--wtb-duration-short) !important;
+  }
+}
+
+/* Map canvas fills its container (legacy — kept) */
+.maplibregl-canvas {
+  outline: none;
+}
+
+/* Smooth sidebar slide (legacy — kept) */
+aside {
+  will-change: right;
+}

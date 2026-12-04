@@ -1,0 +1,135 @@
+{
+  "name": "wtb-swarm-golden",
+  "version": 1,
+  "description": "Golden evaluation set for the hierarchical WTB swarm (Planner Master -> Sub-Planners -> Agents). Each case asserts the expected workflow/agent routing, the tools that should fire, the model policy (DeepSeek V4 Pro by default, Claude Opus 4.8 for high-complexity), and grounding. `expected.*` lists are MINIMAL (recall-based) because LLM routing varies run to run. Run via `python scripts/run_golden_eval.py`.",
+  "thresholds": {
+    "workflow_recall": 1.0,
+    "agent_recall": 0.5,
+    "tool_recall": 0.5,
+    "grounding_score": 0.5,
+    "judge_correlation": 0.6
+  },
+  "cases": [
+    {
+      "id": "kg_search_my_poultry",
+      "capability": "KG entity search + ranking",
+      "query": "What poultry feedstock sites do we know in CountryA? List the top ones with their key attributes.",
+      "expected": {
+        "workflows": ["knowledge_discovery"],
+        "agents": ["kg_search_analyst"],
+        "tools": ["kg_search"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["CountryA", "poultry"],
+        "grounded": true
+      }
+    },
+    {
+      "id": "kg_visualize_distribution",
+      "capability": "KG visualization (chart + map)",
+      "query": "Show me the knowledge-graph distribution of sites by feedstock as a chart, and a map of the CountryA sites.",
+      "expected": {
+        "workflows": ["knowledge_discovery"],
+        "agents": ["kg_graph_analyst"],
+        "tools": ["chart_kg_distribution"],
+        "artifacts_any": ["chart", "map"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["feedstock", "distribution"],
+        "grounded": true
+      }
+    },
+    {
+      "id": "discovery_posture",
+      "capability": "Autonomous discovery posture",
+      "query": "What is the current status of the autonomous discovery swarm and how much has the knowledge graph grown?",
+      "expected": {
+        "workflows": ["knowledge_discovery"],
+        "agents": ["discovery_analyst"],
+        "tools": ["swarm_status"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["swarm", "discovery", "entities"],
+        "grounded": false
+      }
+    },
+    {
+      "id": "market_outlook_countrya",
+      "capability": "Market + regulatory research (web)",
+      "query": "What is the market outlook and the regulatory incentives for biomethane / biogas in CountryA?",
+      "expected": {
+        "workflows": ["market_research"],
+        "agents": ["web_market_researcher", "regulatory_analyst"],
+        "tools": ["web_search"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["CountryA", "biomethane", "biogas", "incentive", "regulation"],
+        "grounded": false
+      }
+    },
+    {
+      "id": "corporate_kb_pome",
+      "capability": "Corporate KB (RAG) retrieval",
+      "query": "According to our internal corporate documents, what is the biomethane potential of POME (palm oil mill effluent)?",
+      "expected": {
+        "workflows": ["market_research"],
+        "agents": ["corporate_kb_researcher"],
+        "tools": ["rag_retrieve"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["POME", "biomethane", "palm"],
+        "grounded": false
+      }
+    },
+    {
+      "id": "thermo_simulation",
+      "capability": "Techno-economic simulation (ThermoOracle / MCP)",
+      "query": "Simulate the biomethane yield for a feedstock blend of 100 tonnes of POME and 20 tonnes of poultry manure, and report the methane yield.",
+      "expected": {
+        "workflows": ["techno_economic"],
+        "agents": ["thermo_sim_engineer"],
+        "tools": ["simulate_blend"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["biomethane", "yield", "methane"],
+        "grounded": true
+      }
+    },
+    {
+      "id": "financial_compare_pome",
+      "capability": "Financial / candidate comparison",
+      "query": "Compare the top POME sites in CountryA by capacity and relevance in a table.",
+      "expected": {
+        "workflows": ["techno_economic"],
+        "agents": ["financial_analyst"],
+        "tools": ["compare_entities"],
+        "artifacts_any": ["table"],
+        "models_any": ["deepseek-v4-pro"],
+        "answer_contains_any": ["POME", "CountryA", "capacity"],
+        "grounded": true
+      }
+    },
+    {
+      "id": "executive_memo",
+      "capability": "Reporting (high-complexity -> Claude Opus)",
+      "query": "Write a concise executive memo on the CountryA POME biomethane opportunity for an investment committee.",
+      "expected": {
+        "workflows": ["synthesis_reporting"],
+        "agents": ["report_writer", "executive_summarizer"],
+        "tools": ["compose_report"],
+        "models_any": ["claude-opus-4-8"],
+        "high_complexity_expected": true,
+        "answer_contains_any": ["CountryA", "POME", "memo", "opportunity"],
+        "grounded": false
+      }
+    },
+    {
+      "id": "complex_multi_workflow",
+      "capability": "Complex multi-workflow (the flagship)",
+      "query": "Compare the top POME sites in CountryA, simulate the biomethane yield for a 100t POME + 20t poultry blend, assess the market and regulatory context, and write an executive memo with a recommendation for an investment committee.",
+      "expected": {
+        "workflows": ["knowledge_discovery", "techno_economic", "synthesis_reporting"],
+        "agents": ["kg_search_analyst", "thermo_sim_engineer", "report_writer", "executive_summarizer"],
+        "tools": ["kg_search", "simulate_blend", "compose_report"],
+        "models_any": ["deepseek-v4-pro", "claude-opus-4-8"],
+        "high_complexity_expected": true,
+        "answer_contains_any": ["CountryA", "POME", "yield", "recommend"],
+        "grounded": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+# Agro-industrial — non-palm processing of agricultural commodities producing
+# wet organic effluent or solid biomass byproducts. Includes rubber, rice,
+# starch, sugar, brewery, dairy, slaughterhouse, tofu, fruit-processing.
+schema_version: "1.0.0"
+category: agro_industrial
+optimizer_category: agro_industrial
+target_id: agro_industrial_residue
+thermo_role: carbon_rich
+collection_alias: agro_industrial_sources
+priority_weight: 0.6
+osm_tags:
+  - "industrial=agricultural"
+  - "industrial=food_processing"
+nace_codes: ["10.13", "10.20", "10.51", "10.62", "10.81", "10.91", "11.05", "22.11"]
+languages:
+  en:
+    synonyms:
+      - "rubber processing plant"
+      - "latex processing plant"
+      - "rice mill"
+      - "cassava starch factory"
+      - "tapioca starch factory"
+      - "sugar mill"
+      - "molasses distillery"
+      - "brewery"
+      - "dairy processing plant"
+      - "slaughterhouse"
+      - "meat processing plant"
+      - "rendering plant"
+      - "fish processing plant"
+      - "tofu factory"
+      - "pineapple processing"
+      - "fruit processing plant"
+      - "vegetable processing plant"
+    exclusions:
+      - "agricultural retail"
+      - "farm supply store"
+  ms:
+    synonyms:
+      - "kilang getah"
+      - "kilang beras"
+      - "kilang ubi kayu"
+      - "kilang gula"
+      - "kilang bir"
+      - "kilang tenusu"
+      - "rumah sembelih"
+      - "kilang pemprosesan ikan"
+      - "kilang tauhu"
+      - "kilang pemprosesan nanas"
+  zh:
+    synonyms:
+      - "橡胶加工厂"
+      - "稻米厂"
+      - "木薯淀粉厂"
+      - "糖厂"
+      - "啤酒厂"
+      - "乳制品厂"
+      - "屠宰场"
+      - "鱼加工厂"
+      - "豆腐厂"
+  ta:
+    synonyms:
+      - "ரப்பர் தொழிற்சாலை"
+      - "அரிசி ஆலை"
+      - "கரும்பு ஆலை"
+  hi:
+    synonyms:
+      - "रबर प्रसंस्करण संयंत्र"
+      - "चावल मिल"
+      - "गन्ना मिल"
+      - "बूचड़खाना"
+country_overrides:
+  MY: { priority_weight: 0.6 }
+  TH: { priority_weight: 0.9 }
+  IN: { priority_weight: 0.8 }
+
+# ── Tonnage estimation (consumed by AgroIndustrialSpecialist) ─────────────
+# This category is heterogeneous — sub-type routing happens in the specialist
+# based on name tokens (rubber / starch / brewery / dairy / slaughterhouse /
+# rice / sugar / fish / tofu).
+tonnage_factors:
+  starch_t_waste_per_t_cassava: 0.6
+  brewery_t_waste_per_t_grain: 0.4
+  slaughterhouse_t_per_animal: 0.05
+  dairy_kg_per_cow_per_day: 25
+  rubber_t_per_t_dry_rubber: 1.5             # high effluent ratio
+  rice_mill_t_husk_per_t_paddy: 0.22
+  sugar_t_bagasse_per_t_cane: 0.30
+  fish_processing_t_per_t_input: 0.30
+  tofu_t_per_t_soybean: 5.0                  # very high water effluent ratio
+  unit: "tonnes waste per tonne input (or per animal/cow/day where noted)"
+  source: "FAO Agro-Industrial Waste Atlas 2021; MPOC Rice & Sugar Waste Studies; FAO Slaughterhouse Manual"
+  confidence_floor: 0.40
+  confidence_ceiling_with_registry_lookup: 0.65
+
+default_operator_proxy:
+  # Sub-type defaults — specialist picks the matching block by name match
+  starch_t_cassava_per_month: 2000
+  brewery_t_grain_per_month: 1500
+  slaughterhouse_animals_per_month: 8000
+  dairy_cow_count: 600
+  rubber_t_dry_per_month: 800
+  rice_t_paddy_per_month: 3000
+  sugar_t_cane_per_month: 25000
+  fish_t_input_per_month: 600
+  tofu_t_soybean_per_month: 200
+  source: "FAO Agro-Industrial Waste Atlas 2021 — median facility class per sub-type"
+
+constitutional_bound:
+  tonnage_t_per_month_min: 50
+  tonnage_t_per_month_max: 15000
+  rationale: "Agro-industrial is heterogeneous; band covers small slaughterhouses (~50 t) → large sugar mills (~15k t)"

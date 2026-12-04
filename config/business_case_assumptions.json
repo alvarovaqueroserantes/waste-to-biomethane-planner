@@ -1,0 +1,79 @@
+{
+  "assumption_model_version": "2026-04-18-financial-validation-v1",
+  "objective_toggles": {
+    "sez": true,
+    "energy": true,
+    "thermo": true,
+    "ci": true,
+    "use_variable_capex": true
+  },
+  "fiscality": {
+    "base_corporate_tax_rate": 0.17,
+    "sez_tax_rate": 0.15,
+    "screening_mode": "admin_boundary_screening",
+    "max_candidate_shift_km": 5.0
+  },
+  "energy": {
+    "waste_heat_decay_km": 8.0,
+    "gateway_decay_km": 15.0,
+    "max_heat_offset_pct": 0.7,
+    "heat_demand_mwh_per_ton_biomass": 0.025,
+    "gateway_readiness_bonus_eur_per_ton": 12.0,
+    "fallback_heat_price_eur_mwh": 35.0,
+    "fallback_electricity_price_eur_mwh": 175.0,
+    "fallback_gas_price_eur_mwh": 5.0,
+    "region_a_defaults": {
+      "_comment": "Ground-truth fallbacks for Region A, CountryA. Applied when SiteScout hyper-local enrichment is not run.",
+      "electricity_tariff_eur_mwh": 77.0,
+      "pome_gate_fee_eur_ton": 1.5,
+      "poultry_gate_fee_eur_ton": 2.5,
+      "fit_rate_myr_kwh": 0.374,
+      "land_price_myr_acre": 55000.0,
+      "carbon_credit_price_myr_tco2": 12.5,
+      "eur_myr_exchange_rate": 4.70
+    }
+  },
+  "capex": {
+    "_comment": "CountryA construction cost basis (~45% of European). Master hub = centralised biogas aggregation plant.",
+    "master_hub_eur": 12000000.0,
+    "satellite_eur": 1500000.0,
+    "trenching_per_km_eur": 80000.0
+  },
+  "objective_weights": {
+    "post_tax_roi": 1.0,
+    "energy_bonus": 1.0,
+    "sez_bonus": 1.0,
+    "ci_bonus": 0.0
+  },
+  "thermo": {
+    "client_feedstock_family_map": {
+      "pome": "primair slib",
+      "poultry": "vleeskuikenmest"
+    },
+    "sanity_bounds": {
+      "pome": {
+        "dry_matter_pct_min": 0.02,
+        "dry_matter_pct_max": 0.15,
+        "methane_yield_nm3_kg_os_min": 0.15,
+        "methane_yield_nm3_kg_os_max": 0.45
+      },
+      "poultry": {
+        "dry_matter_pct_min": 0.20,
+        "dry_matter_pct_max": 0.70,
+        "methane_yield_nm3_kg_os_min": 0.10,
+        "methane_yield_nm3_kg_os_max": 0.40
+      }
+    }
+  },
+  "ci": {
+    "marketability_thresholds": {
+      "premium": -30.0,
+      "low_carbon": 0.0
+    },
+    "default_methane_slip_pct": 0.01,
+    "default_lng_transport_distance_km": 200.0,
+    "default_co2_capture_credit_gco2e_mj": -40.0,
+    "default_manure_credit_gco2e_mj": -54.0,
+    "methane_lhv_mj_per_nm3": 35.8
+  }
+}

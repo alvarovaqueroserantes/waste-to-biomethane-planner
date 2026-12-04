@@ -1,0 +1,96 @@
+# Deployment manifest — Region A (CountryA)
+# This file describes a single operator-facing deployment of the WTB
+# pipeline. The CLI accepts `--deployment-manifest config/deployments/region_a.yaml`
+# and uses these values to populate WorkflowSpec; explicit CLI flags
+# still override the manifest.
+#
+# Schema: config/schemas/deployment_manifest.schema.json
+# Production-ready: this manifest is the only thing that should change
+# when redeploying to another geography. Source code stays put.
+schema_version: "1.0.0"
+region_id: region_a
+country: MY
+anchor_radius_km: 100
+
+# Operator-pinned anchor POIs (the four Client-approved sites).
+# Each invocation of the pipeline selects ONE anchor at a time, via
+# --anchor-poi-id <id> on the CLI; the remaining three live here as
+# canonical references for re-runs / batch sweeps.
+anchor_pois:
+  - id: "synthetic:anchor:1"
+    lat: 10.21000
+    lon: 20.31000
+    label: "Example Site A"
+    city: "Example Town"
+    priority: 1
+  - id: null  # set after operator audit; otherwise SiteSelector picks nearest
+    lat: 10.42000
+    lon: 20.52000
+    label: "Example Site B"
+    city: "Example Town"
+    priority: 2
+  - id: null
+    lat: 2.491
+    lon: 20.73000
+    label: "Example Site C"
+    city: "Example Town"
+    priority: 3
+  - id: null
+    lat: 10.84000
+    lon: 20.94000
+    label: "Example Site D"
+    city: "Example Town"
+    priority: 4
+
+
+# Polyglot search profile. Mandarin 33%, Malay 25%, English 40%,
+# Tamil/Hindi 5% each (Client comment #10).
+languages:
+  - {lang: en, share: 0.40}
+  - {lang: ms, share: 0.25}
+  - {lang: zh, share: 0.25}
+  - {lang: ta, share: 0.05}
+  - {lang: hi, share: 0.05}
+
+# Discovery quotas (W5) — per-category caps used by the Approval Gate.
+# `global_safety_ceiling` is the hard cap; per-category quotas sum
+# below it. The `anchor_poi_id` (if set) is reserved on top of quotas.
+discovery:
+  categories_enabled:
+    - pome
+    - poultry
+    - food_waste
+    - municipal_organic
+    - agro_industrial
+    - horeca_basin
+    - heat_consumer
+  per_category_quotas:
+    pome: 60
+    poultry: 30
+    food_waste: 40
+    municipal_organic: 25
+    agro_industrial: 20
+    horeca_basin: 25
+  global_safety_ceiling: 200
+  quota_strategy: fill_down
+  tier_schedule_km: [25, 50, 75, 100]
+  verify_top_n: 20
+
+# Financial overlay. References the named scenario in financing_scenarios.json.
+financing:
+  financing_terms_ref: MY_region_a
+  supplier_tiers_ref: default
+  # Inline overrides (optional) — applied on top of the referenced scenario.
+  business_case_assumptions_overlay: {}
+
+# Objective mode for the site selector (W11):
+#   feedstock_first → today's behaviour (anchor near feedstock density)
+#   heat_first      → anchor near heat-consumer clusters
+#   balanced        → default (mixed)
+objective_mode: balanced
+
+# Frontend / external display
+display:
+  region_label: "Region A — RegionL Corridor"
+  currency: EUR
+  language: en

@@ -1,0 +1,15 @@
+# External MCP servers for the Agent Platform's MCP host.
+#
+# The agent always connects to our own FastMCP server IN-MEMORY (no entry needed
+# here). Add third-party MCP servers below to expose their tools to the
+# assistant. Each entry is `name: {url|command}` — Streamable-HTTP URL or a
+# stdio launch command. Empty by default (no external servers).
+#
+# Example:
+# servers:
+#   github:
+#     url: https://mcp.example.com/github/mcp
+#   local-files:
+#     command: npx -y @modelcontextprotocol/server-filesystem /data
+
+servers: {}

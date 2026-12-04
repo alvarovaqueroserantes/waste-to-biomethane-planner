@@ -1,0 +1,70 @@
+# Heat consumer — industrial facilities that DEMAND process heat in the
+# 50–200 °C range that biogas/biomethane CHP plants can supply. Pharma
+# (sterilisation, drying), food processing (pasteurisation), breweries,
+# laundries, greenhouses, district heating, sterilisation plants.
+# Used in W11 heat-demand reversal: discover consumers first, then
+# anchor biogas hubs near them rather than the inverse.
+schema_version: "1.0.0"
+category: heat_consumer
+optimizer_category: heat_consumer
+target_id: heat_consumer_sink
+thermo_role: heat_sink
+collection_alias: heat_consumer_sinks
+priority_weight: 0.6
+demand_kwh_per_year_estimates:
+  # used as priors when actual annual_thermal_mwh is not available
+  pharma_manufacturing: 80_000_000
+  food_processing_large: 50_000_000
+  brewery: 15_000_000
+  laundry_industrial: 6_000_000
+  greenhouse_ha: 2_500_000
+  district_heating: 200_000_000
+osm_tags:
+  - "industrial=pharmaceutical"
+  - "industrial=food_processing"
+  - "industrial=brewery"
+  - "industrial=laundry"
+  - "amenity=district_heating"
+  - "landuse=greenhouse_horticulture"
+nace_codes: ["21.10", "21.20", "10.20", "10.71", "11.05", "96.01", "01.13"]
+languages:
+  en:
+    synonyms:
+      - "pharmaceutical manufacturing plant"
+      - "food processing plant"
+      - "brewery"
+      - "industrial laundry"
+      - "greenhouse complex"
+      - "district heating plant"
+      - "sterilisation plant"
+      - "pasteurisation plant"
+      - "drying plant"
+    exclusions:
+      - "pharmacy retail"
+      - "restaurant"
+  ms:
+    synonyms:
+      - "kilang farmasi"
+      - "kilang pemprosesan makanan"
+      - "kilang bir"
+      - "dobi industri"
+      - "kompleks rumah hijau"
+  zh:
+    synonyms:
+      - "制药厂"
+      - "食品加工厂"
+      - "啤酒厂"
+      - "工业洗衣店"
+      - "温室"
+  ta:
+    synonyms:
+      - "மருந்து தயாரிப்பு ஆலை"
+      - "உணவு பதப்படுத்தும் ஆலை"
+  hi:
+    synonyms:
+      - "फार्मास्युटिकल विनिर्माण संयंत्र"
+      - "खाद्य प्रसंस्करण संयंत्र"
+country_overrides:
+  MY: { priority_weight: 0.7 }
+  SG: { priority_weight: 1.0 }
+  IN: { priority_weight: 0.8 }

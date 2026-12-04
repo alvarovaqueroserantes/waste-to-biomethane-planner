@@ -1,0 +1,239 @@
+# CountryA Country Pack — absorbs every CountryA-specific constant
+# previously scattered across discovery_keywords/*.yaml and ~30 in-code
+# locations. Loading this pack reproduces the legacy SiteScout behavior
+# byte-for-byte (guarded by tests/test_country_pack_parity_my.py).
+
+schema_version: "1.0.0"
+
+# ─────────────────────────────────────────────────────────────────────
+# 1. Identity
+# ─────────────────────────────────────────────────────────────────────
+country_iso2: "MY"
+country_name: "CountryA"
+
+# ─────────────────────────────────────────────────────────────────────
+# 2. Currency + financial constants
+# ─────────────────────────────────────────────────────────────────────
+currency:
+  iso: "MYR"
+  eur_local_exchange_rate: 4.70   # default rate (site_scout_agent.py:137)
+
+# ─────────────────────────────────────────────────────────────────────
+# 3. Geopolitical
+# ─────────────────────────────────────────────────────────────────────
+border_pairs:
+  - { with_country: "SG", border_latitude: 1.45 }   # config/settings.py:172
+
+# ─────────────────────────────────────────────────────────────────────
+# 4. Languages (matches polyglot_sourcing.py:80-132)
+# ─────────────────────────────────────────────────────────────────────
+languages:
+  primary:
+    code: "ms"
+    name: "Bahasa Melayu"
+  secondary:
+    - { code: "en", name: "English",  weight: 1.0 }   # de-facto bilingual
+    - { code: "zh", name: "Mandarin", weight: 0.33 }
+    - { code: "ta", name: "Tamil",    weight: 0.08 }
+    - { code: "hi", name: "Hindi",    weight: 0.05 }
+
+# ─────────────────────────────────────────────────────────────────────
+# 5. Registries (H2.A multi-registry fan-out)
+# ─────────────────────────────────────────────────────────────────────
+registries:
+  - id: "bodyb"
+    name: "BODYB Licensed Mills 2024"
+    enricher: "bodyb"
+    csv: "data/04_external/bodyb_licensed_mills_2024.csv"
+    categories: ["pome"]
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+  - id: "bodya"
+    name: "BODYA prisma Certified Mills 2024"
+    enricher: "bodya"
+    csv: "data/04_external/bodya_prisma_mills_2024.csv"
+    categories: ["pome"]
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+  - id: "bodyc"
+    name: "BODYC Certified Operators 2024"
+    enricher: "bodyc"
+    csv: "data/04_external/bodyc_certified_operators_2024.csv"
+    categories: null   # multi-category (carries `category` column)
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+  - id: "bodyd"
+    name: "BODYD Licensed Facilities 2024"
+    enricher: "bodyd"
+    csv: "data/04_external/bodyd_licensed_facilities_2024.csv"
+    categories: null   # multi-category (carries `category` column)
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+
+  - id: "agencys"
+    name: "CountryA AGENCYS Discharge Permits 2024"
+    enricher: "agencys"
+    csv: "data/04_external/agencys_discharge_permits_2024.csv"
+    categories: ["pome"]
+    match:
+      haversine_threshold_km: 0.5
+      name_jaccard_threshold: 0.6
+    conversion:
+      pome_density_t_per_m3: 1.0
+      pome_per_ffb: 0.65
+      operating_hours_per_day: 16
+
+# ─────────────────────────────────────────────────────────────────────
+# 6. Per-category capacity factors (byte-equal to discovery_keywords/*.yaml)
+# ─────────────────────────────────────────────────────────────────────
+categories:
+
+  # ── POME — Palm Oil Mill Effluent ────────────────────────────────
+  pome:
+    isic: "1030"
+    tonnage_factors:
+      pome_t_per_t_ffb: 0.65
+      unit: "tonnes POME per tonne FFB processed"
+      source: "BODYB Annual Report 2024 §3.2; corroborated in WOHLFAHRT_Nina_MA_191106.pdf (data/00_client_inputs/feedstock/) p.14"
+      confidence_floor: 0.40
+      confidence_ceiling_with_registry_lookup: 0.65
+    default_operator_proxy:
+      ffb_t_per_hour: 45
+      operating_hours_per_month: 352
+      source: "BODYB industry standard for medium CountryA palm-oil mills"
+    constitutional_bound:
+      tonnage_t_per_month_min: 1500
+      tonnage_t_per_month_max: 30000
+      rationale: "Real CountryA POME mills span 1.5K → 30K t/month; global Critic band (5–5000) would mis-flag legitimate large mills"
+    # H3.A — Sentinel-2 footprint → mill class (currently in sentinel2_size_enricher.py:45-55)
+    sentinel2_size_bands:
+      - { max_ha: 2.0,  ffb_t_per_hour: 15.0, label: "small (≤ 2 ha footprint)" }
+      - { max_ha: 3.0,  ffb_t_per_hour: 30.0, label: "medium-small (2–3 ha)" }
+      - { max_ha: 5.0,  ffb_t_per_hour: 45.0, label: "medium (3–5 ha)" }
+      - { max_ha: 7.0,  ffb_t_per_hour: 60.0, label: "medium-large (5–7 ha)" }
+      - { max_ha: 999,  ffb_t_per_hour: 75.0, label: "large (≥ 7 ha)" }
+    # H1.A — biogas-MW → FFB conversion (currently in retrieval_evaluator.py:318)
+    biogas_to_ffb:
+      ffb_t_per_hour_per_mw: 30.0
+      source: "Calibrated against peer companies operational data (typical CountryA medium-large mill)"
+
+  # ── Poultry ──────────────────────────────────────────────────────
+  poultry:
+    isic: "0146"
+    tonnage_factors:
+      broiler_kg_litter_per_bird_per_year: 30
+      layer_kg_manure_per_bird_per_year: 50
+      unit: "kilograms wet manure / litter per bird per year"
+      source: "DVS CountryA Livestock Statistics 2023; FAO Tier-1 emission factors for poultry manure (https://www.fao.org/3/x6500e/x6500e07.htm)"
+      confidence_floor: 0.45
+      confidence_ceiling_with_registry_lookup: 0.70
+    default_operator_proxy:
+      default_bird_count: 50000
+      default_layer_share: 0.30
+      source: "DVS CountryA farm-class average for licensees in the 30–80k bird range"
+    constitutional_bound:
+      tonnage_t_per_month_min: 5
+      tonnage_t_per_month_max: 800
+      rationale: "Bird counts 5k → 500k map to ~5–800 t/month of manure/litter at default coefficients"
+
+  # ── Food waste ───────────────────────────────────────────────────
+  food_waste:
+    isic: "3821"
+    tonnage_factors:
+      food_waste_kg_per_capita_per_day: 0.4
+      industrial_collector_capture_share: 0.35
+      unit: "kg/capita/day for population basis; share for industrial-collector candidates"
+      source: "AgencyH Solid Waste Composition Study 2022 (CountryA urban average); UNEP Food Waste Index 2023"
+      confidence_floor: 0.50
+      confidence_ceiling_with_registry_lookup: 0.70
+    default_operator_proxy:
+      default_catchment_population: 80000
+      default_truck_count: 4
+      default_kg_per_truck_per_day: 4000
+      source: "AgencyH typical contractor scale for the 50–150k population segment"
+    constitutional_bound:
+      tonnage_t_per_month_min: 20
+      tonnage_t_per_month_max: 2500
+      rationale: "Industrial food-waste collectors typically 0.5–80 t/day → 15–2400 t/month"
+
+  # ── Municipal organic ────────────────────────────────────────────
+  municipal_organic:
+    isic: "3811"
+    tonnage_factors:
+      msw_kg_per_capita_per_day: 1.2
+      organic_fraction_of_msw: 0.45
+      diversion_share: 0.15
+      unit: "compound: kg/capita/day × organic_fraction × diversion_share"
+      source: "AgencyH National Solid Waste Management Department Annual Report 2023; World Bank What-a-Waste 2.0 (MY chapter)"
+      confidence_floor: 0.45
+      confidence_ceiling_with_registry_lookup: 0.65
+    default_operator_proxy:
+      default_catchment_population: 200000
+      source: "AgencyH district concession average population (Region A, Region B)"
+    constitutional_bound:
+      tonnage_t_per_month_min: 50
+      tonnage_t_per_month_max: 5000
+      rationale: "Municipal concession areas typically serve 30k–800k people; diverted organic stream is 50–5000 t/month"
+
+  # ── Agro-industrial (multi-subtype) ──────────────────────────────
+  agro_industrial:
+    isic: "1062"
+    tonnage_factors:
+      starch_t_waste_per_t_cassava: 0.6
+      brewery_t_waste_per_t_grain: 0.4
+      slaughterhouse_t_per_animal: 0.05
+      dairy_kg_per_cow_per_day: 25
+      rubber_t_per_t_dry_rubber: 1.5
+      rice_mill_t_husk_per_t_paddy: 0.22
+      sugar_t_bagasse_per_t_cane: 0.30
+      fish_processing_t_per_t_input: 0.30
+      tofu_t_per_t_soybean: 5.0
+      unit: "tonnes waste per tonne input (or per animal/cow/day where noted)"
+      source: "FAO Agro-Industrial Waste Atlas 2021; MPOC Rice & Sugar Waste Studies; FAO Slaughterhouse Manual"
+      confidence_floor: 0.40
+      confidence_ceiling_with_registry_lookup: 0.65
+    default_operator_proxy:
+      starch_t_cassava_per_month: 2000
+      brewery_t_grain_per_month: 1500
+      slaughterhouse_animals_per_month: 8000
+      dairy_cow_count: 600
+      rubber_t_dry_per_month: 800
+      rice_t_paddy_per_month: 3000
+      sugar_t_cane_per_month: 25000
+      fish_t_input_per_month: 600
+      tofu_t_soybean_per_month: 200
+      source: "FAO Agro-Industrial Waste Atlas 2021 — median facility class per sub-type"
+    constitutional_bound:
+      tonnage_t_per_month_min: 50
+      tonnage_t_per_month_max: 15000
+      rationale: "Agro-industrial is heterogeneous; band covers small slaughterhouses (~50 t) → large sugar mills (~15k t)"
+
+  # ── HORECA basin (aggregated diffuse stream) ─────────────────────
+  horeca_basin:
+    isic: "5610"
+    density_coefficients:
+      restaurant_kg_per_day: 25.0
+      fast_food_kg_per_day: 18.0
+      cafe_kg_per_day: 8.0
+      hotel_kg_per_room_per_day: 1.2
+      household_kg_per_day: 0.4
+    tonnage_factors:
+      source: "Density coefficients (above) come from AgencyH HORECA Composition Study + CountryA Tourism Statistics 2024 + AGENCYO Household Consumption Survey 2022"
+      confidence_floor: 0.55
+      confidence_ceiling_with_registry_lookup: 0.70
+    default_operator_proxy:
+      default_restaurants_per_basin: 80
+      default_hotel_rooms_per_basin: 400
+      default_household_count_per_basin: 4000
+      source: "Median CountryA mukim profile (AGENCYO 2022 mukim census)"
+    constitutional_bound:
+      tonnage_t_per_month_min: 10
+      tonnage_t_per_month_max: 1500
+      rationale: "Aggregated basin tonnage 10–1500 t/month depending on density"

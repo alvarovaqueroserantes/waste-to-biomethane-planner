@@ -1,0 +1,71 @@
+# Municipal organic — MSW operators that hold contracts for organic-fraction
+# diversion (landfill diversion, source-segregated organics, biowaste).
+# Typically one row per concession / contract area, not per truck.
+schema_version: "1.0.0"
+category: municipal_organic
+optimizer_category: municipal_organic
+target_id: municipal_organic_msw
+thermo_role: nitrogen_rich
+collection_alias: municipal_organic_sources
+priority_weight: 0.7
+osm_tags:
+  - "amenity=recycling"
+  - "amenity=waste_transfer_station"
+  - "landuse=landfill"
+nace_codes: ["38.11", "38.21"]
+languages:
+  en:
+    synonyms:
+      - "municipal solid waste organic"
+      - "MSW organic fraction"
+      - "biowaste collection"
+      - "source-segregated organic waste"
+      - "landfill diversion organic"
+      - "Solid Waste Management Corporation"
+      - "Alam Flora"
+      - "AgencyH"
+    exclusions:
+      - "general waste"
+      - "industrial waste"
+  ms:
+    synonyms:
+      - "sisa pepejal perbandaran"
+      - "sisa pepejal organik"
+      - "AgencyH"
+      - "Alam Flora"
+      - "pengurusan sisa bandaran"
+  zh:
+    synonyms:
+      - "城市有机垃圾"
+      - "市政有机废物"
+      - "生物垃圾收集"
+  ta:
+    synonyms:
+      - "நகராட்சி திட கழிவு"
+      - "உயிர்க் கழிவு சேகரிப்பு"
+  hi:
+    synonyms:
+      - "नगरपालिका ठोस अपशिष्ट"
+      - "जैव अपशिष्ट संग्रह"
+country_overrides:
+  MY: { priority_weight: 0.8 }
+  SG: { priority_weight: 1.0 }
+
+# ── Tonnage estimation (consumed by MunicipalOrganicSpecialist) ───────────
+tonnage_factors:
+  msw_kg_per_capita_per_day: 1.2             # total MSW per capita (CountryA urban avg)
+  organic_fraction_of_msw: 0.45              # fraction that's biodegradable organic
+  diversion_share: 0.15                      # share actually diverted to organic-only contractor
+  unit: "compound: kg/capita/day × organic_fraction × diversion_share"
+  source: "AgencyH National Solid Waste Management Department Annual Report 2023; World Bank What-a-Waste 2.0 (MY chapter)"
+  confidence_floor: 0.45
+  confidence_ceiling_with_registry_lookup: 0.65
+
+default_operator_proxy:
+  default_catchment_population: 200000        # typical mukim / district concession
+  source: "AgencyH district concession average population (Region A, Region B)"
+
+constitutional_bound:
+  tonnage_t_per_month_min: 50
+  tonnage_t_per_month_max: 5000
+  rationale: "Municipal concession areas typically serve 30k–800k people; diverted organic stream is 50–5000 t/month"

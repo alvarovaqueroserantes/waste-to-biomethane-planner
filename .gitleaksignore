@@ -1,0 +1,65 @@
+# Reviewed gitleaks findings — waste-to-biomethane-planner
+#
+# One fingerprint per line: <commit>:<file>:<rule>:<line>. A fingerprint here
+# means "a human looked at this line and there is no secret in it". Never add
+# one to make CI green without reading the line first.
+#
+# The full-history scan started on 2026-09-09, when the move into the Platform-build
+# organisation forced the switch from gitleaks-action (licensed for orgs) to the
+# gitleaks binary. The Action only ever read each PR's own commits, so these
+# findings had sat unexamined since April.
+#
+# ══════════════════════════════════════════════════════════════════════════════
+#  READ THIS BEFORE UNCOMMENTING ANYTHING BELOW THE LINE
+#
+#  Commit 8e56155a ("feat: Add final report on biogas hub site selection in
+#  Region A", 2026-05-31) committed a real `.env`. Seven live credentials are in
+#  this repository's history and are reachable from `main`:
+#
+#      CLAUDE_API_KEY / ANTHROPIC_API_KEY      .env:15, .env:16
+#      OPENAI_API_KEY / OPEN_AI_API_KEY        .env:42, .env:43
+#      BRIGHTDATA_API_KEY                      .env:56
+#      BRAVE_SEARCH_API_KEY                    .env:88
+#      HuggingFace access token                .env:238
+#
+#  `.env` is gitignored today and is not in the tree, but git history is not
+#  rewritten here — the blob is still fetchable by anyone who can clone the
+#  repository, and the repository has since changed owner twice.
+#
+#  These five credentials must be ROTATED at the provider. Deleting the file
+#  does nothing; only rotation does. Until they are rotated the secret scan
+#  stays red, and that is the gate working as intended — do not silence it.
+#
+#  AFTER rotating, uncomment the seven lines below and say so in the commit
+#  message, so the ignore file records that they were retired rather than
+#  excused.
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# ── 2026-09-13 · RETIRED · all five providers rotated (confirmed by Alvaro) ────
+#  The seven values below are revoked at Anthropic, OpenAI, Bright Data, Brave
+#  and HuggingFace. They stay in history (never rewritten) and are ignored here
+#  because they no longer authenticate anything. The same .env held no Google
+#  key (checked by variable name only, 2026-09-13).
+#
+8e56155ad320b68a68b683c03e916ad75eac33d9:.env:anthropic-api-key:15
+8e56155ad320b68a68b683c03e916ad75eac33d9:.env:anthropic-api-key:16
+8e56155ad320b68a68b683c03e916ad75eac33d9:.env:openai-api-key:42
+8e56155ad320b68a68b683c03e916ad75eac33d9:.env:openai-api-key:43
+8e56155ad320b68a68b683c03e916ad75eac33d9:.env:generic-api-key:56
+8e56155ad320b68a68b683c03e916ad75eac33d9:.env:generic-api-key:88
+8e56155ad320b68a68b683c03e916ad75eac33d9:.env:huggingface-access-token:238
+#
+# ── 2026-09-09 · reviewed · the other 6 findings · no credential ──────────────
+#
+#   docs/operations/api-strategy.md:57         prose about the Google API rollout
+#   docs/ENVIRONMENT_VARIABLES.md:898          the heading "# === REQUIRED API KEYS ==="
+#   tests/test_typed_settings.py:12            a list of env-var NAMES
+#   src/business_case/thermo_oracle.py:133     a dict key in a sanity-clamp call
+#   tests/test_*_quality_regressions.py        a literal compared in an assertion
+
+63e0da7e2e00ca0fba954e5c3106cd773743856b:docs/operations/api-strategy.md:generic-api-key:57
+b0e6b5cfe5fd55f538ab59c0af039380529affc7:tests/test_typed_settings.py:generic-api-key:12
+8618cc42f9258968816dc495dda388a9043678c7:tests/test_phase_17_10_quality_regressions.py:generic-api-key:530
+8618cc42f9258968816dc495dda388a9043678c7:tests/test_run_20260511T162007Z_quality_regressions.py:generic-api-key:201
+b3e21b262941be7d2fc372855a99c77dac2cc89a:docs/ENVIRONMENT_VARIABLES.md:generic-api-key:898
+43f60684f07c5d7f93f89fbf01ac4a4bce875046:src/business_case/thermo_oracle.py:generic-api-key:133

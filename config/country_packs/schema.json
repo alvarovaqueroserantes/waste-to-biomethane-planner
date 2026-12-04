@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://waste-to-biomethane-planner/country_pack.schema.json",
+  "title": "SiteScout Country Pack",
+  "description": "Per-country manifest of registries, languages, regulators, ISIC codes, and capacity factors. Loaded by services/country_pack.py at run start.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "country_iso2",
+    "country_name",
+    "currency",
+    "languages",
+    "registries",
+    "categories"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "country_iso2": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "country_name": {
+      "type": "string",
+      "minLength": 2
+    },
+    "currency": {
+      "type": "object",
+      "required": ["iso", "eur_local_exchange_rate"],
+      "additionalProperties": false,
+      "properties": {
+        "iso": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "eur_local_exchange_rate": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "border_pairs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["with_country", "border_latitude"],
+        "additionalProperties": false,
+        "properties": {
+          "with_country": { "type": "string", "pattern": "^[A-Z]{2}$" },
+          "border_latitude": { "type": "number", "minimum": -90, "maximum": 90 }
+        }
+      }
+    },
+    "languages": {
+      "type": "object",
+      "required": ["primary"],
+      "additionalProperties": false,
+      "properties": {
+        "primary": {
+          "type": "object",
+          "required": ["code", "name"],
+          "additionalProperties": false,
+          "properties": {
+            "code": { "type": "string", "pattern": "^[a-z]{2,3}$" },
+            "name": { "type": "string", "minLength": 1 }
+          }
+        },
+        "secondary": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "name"],
+            "additionalProperties": false,
+            "properties": {
+              "code":   { "type": "string", "pattern": "^[a-z]{2,3}$" },
+              "name":   { "type": "string", "minLength": 1 },
+              "weight": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          }
+        }
+      }
+    },
+    "registries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "enricher", "csv", "match"],
+        "additionalProperties": false,
+        "properties": {
+          "id":         { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "name":       { "type": "string", "minLength": 1 },
+          "enricher":   { "type": "string", "pattern": "^[a-z0-9_]+$" },
+          "csv":        { "type": "string", "minLength": 1 },
+          "categories": {
+            "oneOf": [
+              { "type": "null" },
+              { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+            ]
+          },
+          "match": {
+            "type": "object",
+            "required": ["haversine_threshold_km", "name_jaccard_threshold"],
+            "additionalProperties": false,
+            "properties": {
+              "haversine_threshold_km": { "type": "number", "exclusiveMinimum": 0 },
+              "name_jaccard_threshold": { "type": "number", "minimum": 0, "maximum": 1 }
+            }
+          },
+          "conversion": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "categories": {
+      "type": "object",
+      "patternProperties": {
+        "^[a-z0-9_]+$": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "isic": { "type": "string", "pattern": "^[0-9]{4}$" },
+            "tonnage_factors":          { "type": "object" },
+            "default_operator_proxy":   { "type": "object" },
+            "constitutional_bound": {
+              "type": "object",
+              "properties": {
+                "tonnage_t_per_month_min": { "type": "number", "minimum": 0 },
+                "tonnage_t_per_month_max": { "type": "number", "exclusiveMinimum": 0 },
+                "rationale": { "type": "string" }
+              }
+            },
+            "sentinel2_size_bands": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["max_ha", "ffb_t_per_hour", "label"],
+                "properties": {
+                  "max_ha":         { "type": "number", "exclusiveMinimum": 0 },
+                  "ffb_t_per_hour": { "type": "number", "exclusiveMinimum": 0 },
+                  "label":          { "type": "string" }
+                }
+              }
+            },
+            "biogas_to_ffb": {
+              "type": "object",
+              "properties": {
+                "ffb_t_per_hour_per_mw": { "type": "number", "exclusiveMinimum": 0 },
+                "source":                { "type": "string" }
+              }
+            },
+            "density_coefficients": {
+              "type": "object",
+              "additionalProperties": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

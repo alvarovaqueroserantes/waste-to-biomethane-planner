@@ -1,0 +1,66 @@
+# POME — Palm Oil Mill Effluent
+# Wet carbon-rich residue from palm-oil pressing. Highest-yield biogas
+# feedstock in the SE-Asia palm belt. Listed as the canonical
+# "carbon_rich" target alongside other vegetable-oil residues.
+schema_version: "1.0.0"
+category: pome
+optimizer_category: pome
+target_id: carbon_rich_liquid_equivalent
+thermo_role: carbon_rich
+collection_alias: carbon_rich_sources
+priority_weight: 1.0
+osm_tags:
+  - "man_made=mill"
+  - "industrial=palm_oil"
+nace_codes: ["10.41", "10.43"]
+languages:
+  en:
+    synonyms:
+      - "palm oil mill"
+      - "palm oil refinery"
+      - "palm kernel mill"
+      - "oil palm processing plant"
+      - "POME"
+    exclusions:
+      - "palm oil retail"
+  ms:
+    synonyms:
+      - "kilang minyak sawit"
+      - "kilang kelapa sawit"
+      - "ladang kelapa sawit"
+      - "kilang isirong sawit"
+  zh:
+    synonyms:
+      - "棕榈油厂"
+      - "棕榈油精炼厂"
+      - "棕榈仁厂"
+  ta:
+    synonyms:
+      - "பாமாயில் ஆலை"
+      - "பாமாயில் சுத்திகரிப்பு ஆலை"
+  hi:
+    synonyms:
+      - "ताड़ का तेल मिल"
+      - "ताड़ तेल रिफ़ाइनरी"
+country_overrides:
+  MY: { priority_weight: 1.0 }
+  ID: { priority_weight: 1.0 }
+  TH: { priority_weight: 0.6 }
+
+# ── Tonnage estimation (consumed by PomeSpecialist) ───────────────────────
+tonnage_factors:
+  pome_t_per_t_ffb: 0.65
+  unit: "tonnes POME per tonne FFB processed"
+  source: "BODYB Annual Report 2024 §3.2; corroborated in WOHLFAHRT_Nina_MA_191106.pdf (data/00_client_inputs/feedstock/) p.14"
+  confidence_floor: 0.40
+  confidence_ceiling_with_registry_lookup: 0.65
+
+default_operator_proxy:
+  ffb_t_per_hour: 45                     # typical mid-Region A mill class
+  operating_hours_per_month: 352          # 22 working days × 16 hours (BODYB industry standard)
+  source: "BODYB industry standard for medium CountryA palm-oil mills"
+
+constitutional_bound:
+  tonnage_t_per_month_min: 1500
+  tonnage_t_per_month_max: 30000
+  rationale: "Real CountryA POME mills span 1.5K → 30K t/month; global Critic band (5–5000) would mis-flag legitimate large mills"

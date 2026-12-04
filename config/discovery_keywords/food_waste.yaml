@@ -1,0 +1,69 @@
+# Food waste — industrial / commercial food-waste handlers, central
+# kitchens, food-bank surplus, retail organic waste collectors.
+# These are POINT producers (a single facility per row), distinct from
+# the diffuse HORECA basin (one row per district) — see horeca_basin.yaml.
+schema_version: "1.0.0"
+category: food_waste
+optimizer_category: food_waste
+target_id: food_waste_industrial
+thermo_role: nitrogen_rich
+collection_alias: food_waste_sources
+priority_weight: 0.7
+osm_tags:
+  - "amenity=waste_disposal"
+  - "industrial=food_waste"
+nace_codes: ["38.21", "10.85"]
+languages:
+  en:
+    synonyms:
+      - "food waste collector"
+      - "central kitchen waste"
+      - "food waste recycling plant"
+      - "food waste treatment plant"
+      - "organic waste collection"
+      - "expired food disposal"
+    exclusions:
+      - "food packaging"
+      - "food retail"
+      - "food bank"
+  ms:
+    synonyms:
+      - "kilang rawatan sisa makanan"
+      - "pemungut sisa makanan"
+      - "pusat kitar semula sisa organik"
+  zh:
+    synonyms:
+      - "厨余垃圾处理厂"
+      - "食品垃圾回收"
+      - "厨余回收"
+  ta:
+    synonyms:
+      - "உணவு கழிவு மறுசுழற்சி"
+      - "உணவுக் கழிவுச் சேகரிப்பு"
+  hi:
+    synonyms:
+      - "खाद्य अपशिष्ट संग्रह"
+      - "खाद्य अपशिष्ट रीसाइक्लिंग"
+country_overrides:
+  MY: { priority_weight: 0.85 }
+  SG: { priority_weight: 1.0 }
+
+# ── Tonnage estimation (consumed by FoodWasteSpecialist) ──────────────────
+tonnage_factors:
+  food_waste_kg_per_capita_per_day: 0.4
+  industrial_collector_capture_share: 0.35   # fraction of generation a typical collector actually handles
+  unit: "kg/capita/day for population basis; share for industrial-collector candidates"
+  source: "AgencyH Solid Waste Composition Study 2022 (CountryA urban average); UNEP Food Waste Index 2023"
+  confidence_floor: 0.50
+  confidence_ceiling_with_registry_lookup: 0.70
+
+default_operator_proxy:
+  default_catchment_population: 80000        # mid-density CountryA municipal pocket
+  default_truck_count: 4
+  default_kg_per_truck_per_day: 4000         # 4 t/truck/day = 1 industrial route
+  source: "AgencyH typical contractor scale for the 50–150k population segment"
+
+constitutional_bound:
+  tonnage_t_per_month_min: 20
+  tonnage_t_per_month_max: 2500
+  rationale: "Industrial food-waste collectors typically 0.5–80 t/day → 15–2400 t/month"

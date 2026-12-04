@@ -1,0 +1,72 @@
+# ISIC Rev. 4 ↔ internal-category bridge.
+# United Nations Statistics Division — International Standard Industrial
+# Classification of All Economic Activities, Revision 4.
+# Reference: https://unstats.un.org/unsd/classifications/Econ/isic
+#
+# Each internal category maps to one or more ISIC codes (4-digit class).
+# The country-pack discovery agent (S4) uses this table to look up the
+# right ISIC sub-tree when bootstrapping a new country pack.
+
+schema_version: "1.0.0"
+
+categories:
+
+  pome:
+    primary: "1030"
+    label: "Processing and preserving of fruit and vegetables — palm oil"
+    parent_section: "C"
+    parent_section_label: "Manufacturing"
+    parent_division: "10"
+    parent_division_label: "Manufacture of food products"
+    related_codes: ["1040"]    # Manufacture of vegetable and animal oils and fats
+    notes: "POME (palm oil mill effluent) is the wet residue from the milling step inside ISIC 1030."
+
+  poultry:
+    primary: "0146"
+    label: "Raising of poultry"
+    parent_section: "A"
+    parent_section_label: "Agriculture, forestry and fishing"
+    parent_division: "01"
+    parent_division_label: "Crop and animal production"
+    related_codes: ["1010"]    # Processing and preserving of meat
+    notes: "Live-bird operations (broiler/layer/egg). Manure + litter are the relevant waste streams."
+
+  food_waste:
+    primary: "3821"
+    label: "Treatment and disposal of non-hazardous waste"
+    parent_section: "E"
+    parent_section_label: "Water supply; sewerage, waste management and remediation activities"
+    parent_division: "38"
+    parent_division_label: "Waste collection, treatment and disposal activities; materials recovery"
+    related_codes: ["3811", "1085"]   # Collection of non-hazardous waste; Manufacture of prepared meals
+    notes: "Industrial food-waste handlers, central kitchens, food-waste recycling plants."
+
+  municipal_organic:
+    primary: "3811"
+    label: "Collection of non-hazardous waste"
+    parent_section: "E"
+    parent_section_label: "Water supply; sewerage, waste management and remediation activities"
+    parent_division: "38"
+    parent_division_label: "Waste collection, treatment and disposal activities; materials recovery"
+    related_codes: ["3821"]
+    notes: "MSW operators holding contracts for organic-fraction diversion."
+
+  agro_industrial:
+    primary: "1062"
+    label: "Manufacture of starches and starch products"
+    parent_section: "C"
+    parent_section_label: "Manufacturing"
+    parent_division: "10"
+    parent_division_label: "Manufacture of food products"
+    related_codes: ["1013", "1020", "1051", "1081", "1091", "1105", "2211"]
+    notes: "Heterogeneous group. Sub-type routing (rubber/starch/brewery/dairy/slaughterhouse/rice/sugar/fish/tofu) happens in the specialist."
+
+  horeca_basin:
+    primary: "5610"
+    label: "Restaurants and mobile food service activities"
+    parent_section: "I"
+    parent_section_label: "Accommodation and food service activities"
+    parent_division: "56"
+    parent_division_label: "Food and beverage service activities"
+    related_codes: ["5510", "5630"]   # Hotels; Beverage-serving activities
+    notes: "Hotels + restaurants + cafés aggregated at administrative (mukim/district) level — diffuse stream."

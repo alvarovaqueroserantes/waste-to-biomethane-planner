@@ -1,0 +1,65 @@
+# Model Router (M1) — tiered route + cascade for the autonomous Flow-1 swarm.
+#
+# Maps each agent ROLE to a TIER; each tier lists ordered model CANDIDATES
+# cheap→premium. `ModelRouter.build_for_role(role)` builds the tier's primary
+# candidate (degrading to the next when a provider key is missing). With
+# cascade enabled (WTB_MODEL_ROUTER_CASCADE=1), a low-confidence / invalid
+# response from a cheap candidate escalates to the next one up.
+#
+# This is OPT-IN scaffolding for the swarm sub-agents (M4). The existing 7
+# Claude role builders + the SiteScout per-role clients are unchanged and
+# remain the platform default. Prices are USD per 1M tokens (June-2026
+# benchmarks; adjust here — never hardcode model ids in code).
+#
+# ⚠ BEFORE A LIVE RUN: verify the `id:` values below exist on YOUR DeepSeek +
+#   Anthropic accounts and the prices match your billing. The Claude role
+#   models the rest of the platform uses come from the WTB_CLAUDE_*_MODEL env
+#   vars (see .env.example) — keep these tiers consistent with those.
+version: 1
+
+# Escalate cheap→premium on a rejected response. Overridable by
+# WTB_MODEL_ROUTER_CASCADE; default off (single-shot primary per role).
+cascade_enabled: false
+
+tiers:
+  t1_extract:
+    description: >
+      High-frequency extraction — qualify / type-detect / evidence-parse /
+      enrich. Cheapest capable model; the bulk of swarm token volume.
+    candidates:
+      - {provider: deepseek, id: deepseek-chat,    in_per_mtok: 0.28, out_per_mtok: 0.42, rpm: 60}
+      - {provider: claude,   id: claude-haiku-4-5, in_per_mtok: 1.00, out_per_mtok: 5.00, rpm: 50}
+
+  t2_reason:
+    description: >
+      Mid reasoning — expert-draft / tonnage-brief / entity resolution /
+      narrative. More capable than t1, still well below premium.
+    candidates:
+      - {provider: deepseek, id: deepseek-reasoner, in_per_mtok: 0.55, out_per_mtok: 2.19, rpm: 30}
+      - {provider: claude,   id: claude-sonnet-4-6, in_per_mtok: 3.00, out_per_mtok: 15.00, rpm: 30}
+
+  t3_premium:
+    description: >
+      Premium — RESERVED for the Tribunal adversarial debate + constitutional
+      critic only. Highest quality, highest cost.
+    candidates:
+      - {provider: claude, id: claude-opus-4-8, in_per_mtok: 15.00, out_per_mtok: 75.00, rpm: 20}
+
+# Role → tier. Unmapped roles fall back to `default_tier`.
+roles:
+  # Swarm extraction sub-agents (M4).
+  type_detection: t1_extract
+  qualify: t1_extract
+  evidence_parse: t1_extract
+  enrich: t1_extract
+  discover: t1_extract
+  # Mid-reasoning sub-agents.
+  resolve: t2_reason
+  estimate: t2_reason
+  expert_draft: t2_reason
+  narrative: t2_reason
+  # Tribunal — premium, reserved.
+  debate: t3_premium
+  critic: t3_premium
+
+default_tier: t1_extract

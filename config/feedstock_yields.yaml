@@ -1,0 +1,178 @@
+# P9.A4 — Externalised feedstock yield catalog
+#
+# Per-category biomethane-yield coefficients sourced from peer-reviewed
+# literature. The ThermoOracle reads this table when computing the
+# *aggregate* biomethane projection — the figure that consumes the
+# full DCF tonnage envelope (not just POME + poultry).
+#
+# Each row carries:
+#   • category               — optimizer_category as used by the platform
+#   • methane_yield_nm3_kg_os — Nm³ methane per kg organic solids (CH4 only,
+#                              not CO2-bearing biogas)
+#   • dry_matter_pct         — typical fraction of wet mass that is solids
+#                              (0.0 - 1.0)
+#   • organic_solids_pct     — typical fraction of dry mass that is organic
+#                              (0.0 - 1.0)
+#   • n_kg_ton               — total Kjeldahl nitrogen per wet tonne, used
+#                              by the Haldane inhibition model
+#   • source                 — citation for the literature anchor
+#   • notes                  — assumptions / regional caveats
+#
+# Wet-basis methane yield (Nm³/t) = methane_yield_nm3_kg_os * dry_matter_pct
+#                                   * organic_solids_pct * 1000
+#
+# The values below are intentionally CONSERVATIVE (toward the lower end of
+# published ranges) so the platform never inflates expected output. They
+# can be overridden per geography by adding a regional override file at
+# `config/feedstock_yields_<ISO2>.yaml` when local lab data becomes
+# available.
+
+version: "1.0.0"
+last_reviewed: "2026-06-01"
+
+feedstock_yields:
+
+  # ── Carbon-rich, wet-organic effluent ────────────────────────────────
+  pome:
+    methane_yield_nm3_kg_os: 0.34
+    dry_matter_pct: 0.04
+    organic_solids_pct: 0.85
+    n_kg_ton: 0.40
+    source: >-
+      Yacob et al. (2006) Bioresour. Technol. 97 (11), 1366-1370;
+      BODYB Annual Report 2024 §3.2.
+    notes: >-
+      POME is a dilute effluent (low DM). Per-tonne yield is dominated by
+      mass-flow, not concentration. Median across CountryA mills.
+
+  poultry:
+    methane_yield_nm3_kg_os: 0.28
+    dry_matter_pct: 0.45
+    organic_solids_pct: 0.72
+    n_kg_ton: 18.0
+    source: >-
+      Murphy et al. (2011) Compendium of Biogas Plants, IEA Bioenergy
+      Task 37, table 4-7. Banks et al. (2018) Environ. Sci. Technol. 52.
+    notes: >-
+      Broiler litter, semi-solid. High N raises inhibition risk; the
+      Haldane block in ThermoOracle uses n_kg_ton to attenuate yield.
+
+  # ── Carbon-rich, processed organic waste ─────────────────────────────
+  food_waste:
+    methane_yield_nm3_kg_os: 0.46
+    dry_matter_pct: 0.30
+    organic_solids_pct: 0.92
+    n_kg_ton: 6.5
+    source: >-
+      Banks et al. (2018) Environ. Sci. Technol. 52; FAO Biogas
+      Production Handbook (2020) §6.3.
+    notes: >-
+      Source-segregated commercial / hospitality food waste (mixed
+      kitchen + plate). Single-stage mesophilic AD.
+
+  horeca_basin:
+    methane_yield_nm3_kg_os: 0.48
+    dry_matter_pct: 0.32
+    organic_solids_pct: 0.93
+    n_kg_ton: 6.0
+    source: >-
+      Holm-Nielsen et al. (2009) Bioresour. Technol. 100. CountryC NEA
+      hawker-centre study 2021.
+    notes: >-
+      Restaurant + hotel + hawker-centre basin. Slightly higher yield
+      than mixed food_waste because of higher lipid fraction.
+
+  municipal_organic:
+    methane_yield_nm3_kg_os: 0.38
+    dry_matter_pct: 0.28
+    organic_solids_pct: 0.80
+    n_kg_ton: 7.0
+    source: >-
+      IEA Bioenergy Task 37 (2019), 'Energy from Biogas and Landfill Gas';
+      EU Biomethane Industrial Partnership reference doc 2024.
+    notes: >-
+      MRF / kerbside-collected organic fraction of MSW. Lower than pure
+      food_waste because of contamination + lignocellulosic contaminants.
+
+  # ── Agro-industrial sub-types (median across the 9 sub-types
+  #    `agro_industrial_specialist.py` knows about) ─────────────────────
+  agro_industrial:
+    methane_yield_nm3_kg_os: 0.35
+    dry_matter_pct: 0.22
+    organic_solids_pct: 0.85
+    n_kg_ton: 8.5
+    source: >-
+      FAO Agro-Industrial Waste Atlas 2021; Mata-Alvarez et al. (2014)
+      Renew. Sustain. Energy Rev. 36.
+    notes: >-
+      Median across slaughterhouse, brewery, dairy, starch, sugar, fish,
+      tofu, rubber, rice-mill effluents. When the candidate specialist
+      determines a sub-type, the sub-type's row is used (see
+      sub_types section below); otherwise this category median applies.
+
+# ── Agro-industrial sub-type detail (used when the specialist's
+#    `_detect_subtype` resolves to a specific one) ────────────────────────
+agro_industrial_subtypes:
+  slaughterhouse:
+    methane_yield_nm3_kg_os: 0.39
+    dry_matter_pct: 0.18
+    organic_solids_pct: 0.88
+    n_kg_ton: 25.0
+    source: "Mata-Alvarez (2014) §3.4. Banks (2018)."
+    notes: "Blood + viscera + wastewater blend. High N — synergy boost likely active."
+  dairy:
+    methane_yield_nm3_kg_os: 0.28
+    dry_matter_pct: 0.12
+    organic_solids_pct: 0.85
+    n_kg_ton: 3.5
+    source: "IEA Bioenergy Task 37 (2019) §4-9."
+    notes: "Whey + cleaning effluent. Dilute, high biodegradability."
+  brewery:
+    methane_yield_nm3_kg_os: 0.42
+    dry_matter_pct: 0.22
+    organic_solids_pct: 0.93
+    n_kg_ton: 5.0
+    source: "Banks (2018) table 2."
+    notes: "Spent grain + trub + wastewater. Standard AD target."
+  starch:
+    methane_yield_nm3_kg_os: 0.34
+    dry_matter_pct: 0.30
+    organic_solids_pct: 0.90
+    n_kg_ton: 4.0
+    source: "FAO Agro-Industrial Waste Atlas 2021 §5."
+    notes: "Cassava / tapioca starch effluent. Often acidic — pre-buffer recommended."
+  rice:
+    methane_yield_nm3_kg_os: 0.30
+    dry_matter_pct: 0.88
+    organic_solids_pct: 0.93
+    n_kg_ton: 8.0
+    source: "Mata-Alvarez (2014) §4.2."
+    notes: "Rice husk + bran. High DM, fibrous; co-digestion with manure improves yield."
+  sugar:
+    methane_yield_nm3_kg_os: 0.30
+    dry_matter_pct: 0.45
+    organic_solids_pct: 0.92
+    n_kg_ton: 3.0
+    source: "FAO Agro-Industrial Waste Atlas 2021 §6.1."
+    notes: "Bagasse + molasses + filter cake blend."
+  fish:
+    methane_yield_nm3_kg_os: 0.42
+    dry_matter_pct: 0.25
+    organic_solids_pct: 0.90
+    n_kg_ton: 28.0
+    source: "Banks (2018) table 3."
+    notes: "Fish processing effluent. Very high N — strong Haldane attenuation."
+  tofu:
+    methane_yield_nm3_kg_os: 0.40
+    dry_matter_pct: 0.05
+    organic_solids_pct: 0.88
+    n_kg_ton: 4.0
+    source: "Park et al. (2014) Bioresour. Technol. 158."
+    notes: "Soybean wastewater. Dilute but highly biodegradable."
+  rubber:
+    methane_yield_nm3_kg_os: 0.22
+    dry_matter_pct: 0.08
+    organic_solids_pct: 0.75
+    n_kg_ton: 2.0
+    source: "Mata-Alvarez (2014) §4.7; rubber tappers' effluent guideline."
+    notes: "Latex serum effluent. Lower yield; pre-treatment usually required."

@@ -1,0 +1,37 @@
+# W15 — GNN edge-relation taxonomy
+# Externalises the previously-hardcoded edge relations tuple in
+# src/neural_graphs/dataset_builder.py.
+schema_version: "1.0.0"
+description: "Edge relation types consumed by the heterogeneous GAT/GNN models."
+edge_relations:
+  - id: 0
+    name: road_segment
+    symmetric: true
+    from_types: [road_junction, road_junction]
+    to_types: [road_junction, road_junction]
+  - id: 1
+    name: supply_chain
+    symmetric: false
+    from_types: [feedstock_source]
+    to_types: [hub_candidate]
+  - id: 2
+    name: feedstock_proximity
+    symmetric: true
+    from_types: [feedstock_source, hub_candidate]
+    to_types: [feedstock_source, hub_candidate]
+  - id: 3
+    name: energy_infrastructure
+    symmetric: false
+    from_types: [hub_candidate, energy_gateway]
+    to_types: [energy_gateway, hub_candidate]
+  # W11 — new edges for heat-consumer anchoring
+  - id: 4
+    name: heat_demand_link
+    symmetric: false
+    from_types: [hub_candidate]
+    to_types: [heat_consumer]
+  - id: 5
+    name: basin_collection
+    symmetric: false
+    from_types: [aggregated_basin]
+    to_types: [hub_candidate]

@@ -1,0 +1,40 @@
+# Other waste — catch-all bucket for organic streams that don't fit the
+# primary categories (sludge, leachate, biosolids, biodegradable plastics,
+# pet waste, etc.). Lower priority by default.
+schema_version: "1.0.0"
+category: other_waste
+optimizer_category: other_waste
+target_id: other_organic_residue
+thermo_role: nitrogen_rich
+collection_alias: other_waste_sources
+priority_weight: 0.3
+osm_tags:
+  - "amenity=waste_disposal"
+nace_codes: ["38.21", "37.00"]
+languages:
+  en:
+    synonyms:
+      - "wastewater treatment sludge"
+      - "biosolids"
+      - "septage"
+      - "industrial wastewater treatment plant"
+      - "organic sludge"
+    exclusions:
+      - "hazardous waste"
+      - "radioactive waste"
+  ms:
+    synonyms:
+      - "loji rawatan kumbahan"
+      - "enapcemar industri"
+  zh:
+    synonyms:
+      - "污水处理污泥"
+      - "工业污水处理厂"
+  ta:
+    synonyms:
+      - "கழிவுநீர் சுத்திகரிப்பு கசடு"
+  hi:
+    synonyms:
+      - "अपशिष्ट जल उपचार कीचड़"
+country_overrides:
+  MY: { priority_weight: 0.3 }

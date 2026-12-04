@@ -1,0 +1,66 @@
+# Poultry — chicken, broiler, layer and egg-farming waste streams.
+# Nitrogen-rich co-substrate to balance POME C/N ratio.
+schema_version: "1.0.0"
+category: poultry
+optimizer_category: poultry
+target_id: nitrogen_rich_manure_equivalent
+thermo_role: nitrogen_rich
+collection_alias: poultry_sources
+priority_weight: 0.9
+osm_tags:
+  - "landuse=farmyard"
+  - "livestock=chicken"
+nace_codes: ["01.47", "10.12"]
+languages:
+  en:
+    synonyms:
+      - "poultry farm"
+      - "chicken farm"
+      - "egg farm"
+      - "broiler farm"
+      - "layer farm"
+      - "hatchery"
+    exclusions:
+      - "poultry retail"
+      - "chicken restaurant"
+  ms:
+    synonyms:
+      - "ladang ayam"
+      - "ladang penternakan ayam"
+      - "ladang telur"
+  zh:
+    synonyms:
+      - "养鸡场"
+      - "肉鸡养殖场"
+      - "蛋鸡养殖场"
+  ta:
+    synonyms:
+      - "கோழி பண்ணை"
+      - "முட்டை பண்ணை"
+  hi:
+    synonyms:
+      - "मुर्गी फार्म"
+      - "अंडा फार्म"
+country_overrides:
+  MY: { priority_weight: 0.9 }
+  ID: { priority_weight: 0.7 }
+
+# ── Tonnage estimation (consumed by PoultrySpecialist) ────────────────────
+tonnage_factors:
+  broiler_kg_litter_per_bird_per_year: 30
+  layer_kg_manure_per_bird_per_year: 50
+  unit: "kilograms wet manure / litter per bird per year"
+  source: "DVS CountryA Livestock Statistics 2023; FAO Tier-1 emission factors for poultry manure (https://www.fao.org/3/x6500e/x6500e07.htm)"
+  confidence_floor: 0.45
+  confidence_ceiling_with_registry_lookup: 0.70
+
+default_operator_proxy:
+  # When evidence doesn't disclose bird count, assume mid-CountryA farm class.
+  default_bird_count: 50000
+  default_layer_share: 0.30              # 30% layer / 70% broiler default mix
+  source: "DVS CountryA farm-class average for licensees in the 30–80k bird range"
+
+constitutional_bound:
+  tonnage_t_per_month_min: 5
+  tonnage_t_per_month_max: 800
+  rationale: "Bird counts 5k → 500k map to ~5–800 t/month of manure/litter at default coefficients"

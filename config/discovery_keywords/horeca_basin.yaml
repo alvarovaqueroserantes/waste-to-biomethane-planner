@@ -1,0 +1,83 @@
+# HORECA basin — Hotels, Restaurants, Cafés aggregated at administrative
+# (mukim / district / kelurahan) level. Each row is a BASIN, not an
+# individual restaurant: rest_count × per-cover-day × season_factor produces
+# the aggregated tonnage. Used to model diffuse residential / commercial
+# organic-waste streams that cannot be collected mill-gate.
+schema_version: "1.0.0"
+category: horeca_basin
+optimizer_category: horeca_basin
+target_id: horeca_aggregated_basin
+thermo_role: nitrogen_rich
+collection_alias: horeca_basin_sources
+priority_weight: 0.5
+osm_tags:
+  - "amenity=restaurant"
+  - "amenity=fast_food"
+  - "amenity=cafe"
+  - "tourism=hotel"
+  - "tourism=guest_house"
+nace_codes: ["55.10", "56.10", "56.30"]
+density_coefficients:
+  # kg organic / venue / day — used by horeca_basin_builder (W10)
+  restaurant_kg_per_day: 25.0
+  fast_food_kg_per_day: 18.0
+  cafe_kg_per_day: 8.0
+  hotel_kg_per_room_per_day: 1.2
+  household_kg_per_day: 0.4
+collection_cost_profile: diffuse_pickup
+languages:
+  en:
+    synonyms:
+      - "restaurant"
+      - "hotel"
+      - "cafe"
+      - "fast food chain"
+      - "central kitchen"
+      - "catering service"
+  ms:
+    synonyms:
+      - "restoran"
+      - "hotel"
+      - "kafe"
+      - "kedai kopi"
+      - "katering"
+  zh:
+    synonyms:
+      - "餐厅"
+      - "酒店"
+      - "咖啡馆"
+      - "餐饮服务"
+  ta:
+    synonyms:
+      - "உணவகம்"
+      - "ஓட்டல்"
+      - "உணவு விநியோகம்"
+  hi:
+    synonyms:
+      - "रेस्तरां"
+      - "होटल"
+      - "कैफे"
+      - "खानपान सेवा"
+country_overrides:
+  MY: { priority_weight: 0.65 }
+  SG: { priority_weight: 0.9 }
+
+# ── Tonnage estimation (consumed by HorecaBasinSpecialist) ────────────────
+# Density coefficients already declared above (see density_coefficients).
+# This block formalises the tonnage_factors contract so the specialist
+# framework can read it uniformly.
+tonnage_factors:
+  source: "Density coefficients (above) come from AgencyH HORECA Composition Study + CountryA Tourism Statistics 2024 + AGENCYO Household Consumption Survey 2022"
+  confidence_floor: 0.55
+  confidence_ceiling_with_registry_lookup: 0.70
+
+default_operator_proxy:
+  default_restaurants_per_basin: 80
+  default_hotel_rooms_per_basin: 400
+  default_household_count_per_basin: 4000
+  source: "Median CountryA mukim profile (AGENCYO 2022 mukim census)"
+
+constitutional_bound:
+  tonnage_t_per_month_min: 10
+  tonnage_t_per_month_max: 1500
+  rationale: "Aggregated basin tonnage 10–1500 t/month depending on density"

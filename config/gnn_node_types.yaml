@@ -1,0 +1,33 @@
+# W15 — GNN node-type taxonomy
+# Externalises the previously-hardcoded NODE_TYPE_NAMES tuple in
+# src/neural_graphs/dataset_builder.py. The loader memoises this file
+# and emits a content-hash fingerprint that's pinned to each trained
+# model checkpoint — a mismatch on load raises TaxonomyMismatchError.
+schema_version: "1.0.0"
+description: "Node types consumed by the heterogeneous GAT/GNN models."
+node_types:
+  - id: 0
+    name: road_junction
+    priority: 4
+    classifier_rule: "default"
+  - id: 1
+    name: feedstock_source
+    priority: 2
+    classifier_rule: "pome_volume_positive_or_poultry_volume_positive"
+  - id: 2
+    name: energy_gateway
+    priority: 1
+    classifier_rule: "is_port_or_gateway"
+  - id: 3
+    name: hub_candidate
+    priority: 3
+    classifier_rule: "inside_sez_or_high_score"
+  # W11 — new node types (require model retrain)
+  - id: 4
+    name: heat_consumer
+    priority: 1.5
+    classifier_rule: "thermo_role_eq_heat_sink"
+  - id: 5
+    name: aggregated_basin
+    priority: 2.5
+    classifier_rule: "source_type_eq_aggregated_basin"

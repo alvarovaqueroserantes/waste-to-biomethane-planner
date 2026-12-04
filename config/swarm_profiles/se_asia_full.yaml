@@ -1,0 +1,74 @@
+# SE-Asia FULL-POWER profile — "use all the resources, stop by time."
+#
+# Same SE-Asia walk as `se_asia`, but tuned the way you asked: NO money cap, a
+# very high cost-unit ceiling (so neither gate throttles discovery), and a
+# 12-hour wall-clock stop. The daemon stops cleanly at a cycle boundary after 12h
+# — never mid-cycle — so the KG (Neo4j) + telemetry + run artifacts are all
+# complete for reports. A billing/quota error from any provider does NOT crash
+# the run: the per-provider circuit breakers catch it, that provider degrades,
+# and everything already discovered stays persisted.
+#
+# Spend is naturally bounded even without a money cap: each cycle does a fixed
+# amount of work (regions × feedstocks, query-capped, per-desk quota), regions
+# never repeat (durable visited-set), and cycles are 30 min apart — so 12h is
+# ~24 bounded cycles, not an open-ended drain.
+#
+# Launch:  SWARM_PROFILE=se_asia_full make run-live
+# Tighter: add WTB_SWARM_DAILY_USD_CEILING=50 to re-arm a money fuse (recommended
+#          if you run unattended — see docs/operations/swarm-runbook.md).
+name: se_asia_full
+description: SE-Asia full-power, time-bounded (12h) autonomous run — no money cap.
+env:
+  WTB_SWARM_ENABLED: "1"
+  WTB_SWARM_MODE: "shadow"            # operator flips to "live" for the real run
+  WTB_SWARM_REGION_SOURCE: "global"
+  WTB_SWARM_CONTINENT_ORDER: "asia"
+  # SOUTHEAST ASIA FOCUS: the continent bbox spans all of Asia (incl. Siberia),
+  # so without this the walk wastes budget on cells with no feedstock. The
+  # allowlist keeps ONLY cells whose reverse-geocoded country is Southeast Asian;
+  # everything else is dropped like ocean. Requires LAND_FILTER=google (below).
+  WTB_SWARM_COUNTRY_ALLOWLIST: "MY,ID,TH,VN,PH,SG,KH,LA,MM,BN,TL"
+  WTB_SWARM_REGION_RESOLUTION: "2"     # res2 ≈ 35 SE-Asia cells → full coarse sweep in ~9h.
+                                       # Bump to "3" for finer cells that fill the full 12h.
+  WTB_SWARM_REGION_RADIUS_KM: "100"
+  WTB_SWARM_REGION_BATCH: "2"          # 2 regions × 6 feedstocks = 12 jobs/cycle, matched to
+                                       # ~3 parallel workers draining full-pipeline jobs (~10 min each).
+  WTB_SWARM_LAND_FILTER: "google"
+  # EXHAUSTIVE + SELF-EXTENDING: every configured specialist runs in every
+  # region (the union below), AND per-region type-detection flags any *novel*
+  # feedstock type so A3 auto-creates an expert for it next cycle. Best of both.
+  WTB_SWARM_FEEDSTOCKS: "pome,poultry,food_waste,municipal_organic,agro_industrial,horeca_basin"
+  WTB_SWARM_TYPE_DETECTION: "1"        # detect per-region types (free corpus tier)
+  WTB_SWARM_FEEDSTOCK_UNION: "1"       # run configured ∪ detected → all six everywhere
+  WTB_SWARM_AUTO_CREATE_EXPERTS: "1"   # build experts for novel detected types (A3)
+  WTB_SWARM_REGION_CONCURRENCY: "3"
+  WTB_SWARM_DESK_CONCURRENCY: "2"
+  WTB_SWARM_SUBAGENT_DAG: "1"
+  # Full power: no money cap, no unit throttle, stop by TIME instead.
+  WTB_SWARM_DAILY_BUDGET_UNITS: "1000000"   # effectively unlimited provider calls
+  WTB_SWARM_DAILY_USD_CEILING: "0"          # 0 = no $ kill-switch (uncapped)
+  WTB_SWARM_MAX_RUNTIME_HOURS: "12"         # clean wall-clock stop after 12h
+  WTB_SWARM_INTERVAL_SECONDS: "1800"
+  # Cost levers — recover ~40–55% of run cost, no functionality loss
+  # (see docs/operations/api-strategy.md §6 Cost optimization).
+  WTB_SITESCOUT_TIER_SCHEDULE_KM: "25,50"   # Lever 2 — drop 75/100 km tiers (~⅓ fewer Google calls)
+  WTB_ANTHROPIC_PROMPT_CACHE_BETA: "1"      # Lever 3 — Anthropic ephemeral prompt cache (cache_read>0)
+  WTB_SITESCOUT_WEB_EVIDENCE_TOP_N: "60"    # Lever 4 — Brave web evidence only for Top-N (tail uses baseline)
+  WTB_SITESCOUT_LLM_PROVIDER: "claude"      # Lever 6 — discovery LLM family: claude | deepseek (cockpit can override)
+  WTB_MODEL_ROUTER: "1"
+  WTB_KG_STORE: "neo4j"
+  # Cross-run accumulation: promote each region's approved candidates into the
+  # Neo4j KG (deterministic UUID5 → re-discovered facilities MERGE, not dup).
+  # This is what makes the graph GROW across the 12h run + be queryable for reports.
+  WTB_KG_CROSS_RUN_WRITEBACK: "1"
+  # Reverse-geocode each candidate's coordinates → real locality/region/address
+  # (else the cockpit shows "Unknown"). Google Geocoding, disk-cached.
+  WTB_KG_REVERSE_GEOCODE: "1"
+  # Every integrated Google API (one key covers all; each no-ops without it).
+  WTB_GOOGLE_PLACE_DETAILS_ENABLED: "1"
+  WTB_SWARM_GEO_ENRICH: "1"
+  WTB_GOOGLE_ELEVATION_ENABLED: "1"
+  WTB_GOOGLE_AIR_QUALITY_ENABLED: "1"
+  WTB_GOOGLE_SOLAR_ENABLED: "1"
+  WTB_GOOGLE_ADDRESS_VALIDATION_ENABLED: "1"
+  WTB_GOOGLE_ROUTES_ENABLED: "0"            # no consumer in the swarm loop yet

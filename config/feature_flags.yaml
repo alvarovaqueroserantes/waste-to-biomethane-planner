@@ -1,0 +1,381 @@
+# Feature flag defaults — canonical recommended defaults for WTB / SiteScout.
+#
+# (Formerly feature_flags_frozen.yaml; the 2026-06-15 "freeze gate" concept has
+# been RETIRED — D-059. There is no freeze date and no `ci_check_frozen_flags.py`
+# gate. The security-critical defaults below are now enforced as typed defaults
+# in src/config/typed_settings.py; this file documents the full set. Operators
+# override via each row's `gate` env var.)
+#
+# Each row carries:
+#   default  — the recommended value.
+#   purpose  — one-liner explaining the rationale.
+#   gate     — env variable the operator can override at run time.
+#
+# Two categories:
+#   strict_defaults    — flags hardened to fail CLOSED on silent-failure modes.
+#   experimental_held  — exploratory flags pinned at their current value.
+
+strict_defaults:
+  - gate: WTB_REQUIRE_APPROVED_REGISTRY
+    default: "1"
+    purpose: >
+      Pipeline must read the SiteScout-approved registry; the inline
+      legacy fallback only runs when explicitly unset.
+
+  - gate: WTB_CONSTITUTIONAL_STRICT
+    default: "1"
+    purpose: >
+      ConstitutionalCritic hard-rejects WARNING_NO_EVIDENCE candidates
+      instead of silently downgrading confidence. Catches uncited
+      Tier-1 claims at the gate.
+
+  - gate: WTB_CIRCUIT_BREAKER_PROVIDER_CHECK
+    default: "1"
+    purpose: >
+      Pre-ALNS breaker reads the per-provider rolling failure rate.
+      Aborts the run if any of Brave / BrightData / Overpass /
+      Sentinel exceeds 50% failure over the rolling window.
+
+  - gate: WTB_CIRCUIT_BREAKER_MAX_PROVIDER_FAILURE_RATE
+    default: "0.5"
+    purpose: >
+      Threshold for the per-provider breaker check. Operator may
+      relax to 0.7 during the audit if a single provider is
+      temporarily flaky and we know it.
+
+  - gate: WTB_SITESCOUT_FAIL_OPEN
+    default: "false"
+    purpose: >
+      When SiteScout qualification crashes the pipeline must abort,
+      not fall through to an empty registry.
+
+  # ── Cost optimization (no functionality loss; see docs/operations/api-strategy.md §6) ──
+  - gate: WTB_SITESCOUT_TIER_SCHEDULE_KM
+    default: ""
+    purpose: >
+      Lever 2 — comma-separated sweep radii (km). Empty = the documented
+      25,50,75 default. Swarm profiles set "25,50" to drop the two largest
+      tiers (~⅓ fewer Google Places calls).
+  - gate: WTB_SITESCOUT_WEB_EVIDENCE_TOP_N
+    default: "0"
+    purpose: >
+      Lever 4 — fetch paid Brave web evidence only for the Top-N priority
+      candidates; the lower-ranked tail qualifies on the regional baseline
+      (the same graceful path a Brave timeout already produces). 0 = fetch all.
+  - gate: WTB_SITESCOUT_WEB_EVIDENCE_CACHE
+    default: "1"
+    purpose: >
+      Lever 4 — short-TTL in-process query cache that dedupes identical Brave
+      queries within a run. Bypassed in testing mode.
+  - gate: WTB_SITESCOUT_MARKET_INTEL_CACHE
+    default: "1"
+    purpose: >
+      Lever 1 — cross-process disk cache of a region's market-intel profile,
+      keyed by (locality, country), so the per-feedstock pipeline subprocesses
+      the swarm spawns for one region share a single Sonnet extraction
+      (up to 6× fewer market-intel passes). TTL via
+      WTB_SITESCOUT_MARKET_INTEL_CACHE_TTL_SECONDS (default 86400).
+  - gate: WTB_SITESCOUT_REASONING_MODEL
+    default: ""
+    purpose: >
+      Lever 5 — override the market-intel reasoning model (default keeps the
+      Sonnet-class reasoning model). Set a Haiku id to push savings further.
+  - gate: WTB_SITESCOUT_LLM_PROVIDER
+    default: "claude"
+    purpose: >
+      Lever 6 — discovery LLM family: claude (default) | deepseek. Routes the
+      SiteScout discovery tiers (triage/qualify/graphrag/polyglot/specialist/
+      scout/reasoning); a missing DEEPSEEK_API_KEY degrades gracefully back to
+      Claude. Google Places / Brave are unaffected. The cockpit launcher sets
+      this per run.
+  - gate: WTB_ANTHROPIC_PROMPT_CACHE_BETA
+    default: "0"
+    purpose: >
+      Lever 3 — enable Anthropic ephemeral prompt caching (cache_read>0). OFF
+      globally (main unchanged); the swarm profiles turn it on.
+
+experimental_held:
+  - gate: WTB_H2_KG_SEED_ON_LOAD
+    default: "1"
+    purpose: >
+      Roadmap H2.B — qualify-time KG seed lookup. Live, stays on.
+
+  - gate: WTB_H2_KG_PERSIST
+    default: "1"
+    purpose: >
+      Persist every approved candidate to entity_capacity_kg.
+      Cross-run memory growth depends on this.
+
+  - gate: WTB_USE_UNIVERSAL_IDS
+    default: "1"
+    purpose: >
+      S2 universal-entity resolver cascade (Wikidata → OC → GLEIF →
+      ROR). Required for the P4 cross-country contextual inheritance.
+
+  - gate: WTB_S4_ACTIVE_LEARNING_QUEUE
+    default: "1"
+    purpose: >
+      S4 active-learning queue intake. Disagreement / weak-support
+      candidates land in the SQLite queue for operator review.
+
+  - gate: WTB_USE_NLLB
+    default: "0"
+    purpose: >
+      S3 multilingual stack opt-in. Off for the audit — Malay /
+      English / Mandarin cover the Example Site demo without paying the
+      NLLB model load cost.
+
+  - gate: WTB_GNN_TEMPORAL
+    default: "0"
+    purpose: >
+      Roadmap 2.3 spatiotemporal GNN. Off for the audit; demoed
+      separately if Client asks for the temporal slide.
+
+  - gate: WTB_GNN_HETERO
+    default: "0"
+    purpose: >
+      Roadmap 2.2 heterogeneous GNN backbone. Off for the audit;
+      same rationale as WTB_GNN_TEMPORAL.
+
+  - gate: WTB_FACILITY_VERIFIER_VISUAL
+    default: "0"
+    purpose: >
+      Step-9 Sentinel-2 + Claude-Vision facility verifier. Off for
+      the audit — current BODYB CSV match rate is sufficient.
+
+  - gate: WTB_KG_STORE
+    default: "json"
+    purpose: >
+      Cross-run KG backend: `json` (JSON-on-disk, laptop demo default),
+      `postgres` (managed Postgres via WTB_POSTGRES_DSN), or `neo4j`
+      (native graph DB — the recommended backbone for the autonomous
+      swarm, set NEO4J_URI/USERNAME/PASSWORD; AuraDB managed cloud).
+      Every backend falls back to JSON when its credentials are absent.
+
+  - gate: WTB_KG_CROSS_RUN_WRITEBACK
+    default: "0"
+    purpose: >
+      After the Approval Gate, promote a run's approved discovery candidates into
+      the cross-run KG (WTB_KG_STORE) as entities, so discoveries ACCUMULATE
+      across runs — the autonomous swarm's purpose. Deterministic UUID5 MERGEs
+      re-discovered facilities onto existing nodes (no duplicates). Off by default
+      (manual / Deliverable-4 runs unchanged); the swarm profiles turn it on.
+      Fire-and-forget — a KG outage degrades to a warning, never breaks a run.
+
+  - gate: WTB_KG_REVERSE_GEOCODE
+    default: "0"
+    purpose: >
+      During the cross-run write-back, when a candidate has coordinates but no
+      real locality ("Unknown"), reverse-geocode the lat/lon (Google Geocoding,
+      disk-cached) to fill locality / region / formatted_address / place_id so the
+      /swarm cards + Report show real places. Off by default; the swarm profiles
+      enable it. Pairs with WTB_KG_CROSS_RUN_WRITEBACK. One-time repair of the
+      existing graph: scripts/backfill_kg_enrichment.py.
+
+  - gate: WTB_VECTOR_STORE
+    default: "faiss"
+    purpose: >
+      Vector store backend. FAISS for the laptop demo; pgvector
+      remains opt-in for multi-tenant production deployments.
+
+  # ── Autonomous Feedstock Swarm (experimental; OFF / shadow by default) ──
+  # A conductor + per-feedstock desks that run a 24/7 self-supervised
+  # discovery loop. Phase 1 is single-cycle and shadow-only: it plans and
+  # reads KG priors but spends nothing and submits no jobs. See
+  # docs/technical/autonomous-feedstock-swarm.md.
+  - gate: WTB_SWARM_ENABLED
+    default: "0"
+    purpose: >
+      Master switch for the Autonomous Feedstock Swarm. OFF by default —
+      when off, the conductor reports `skipped_disabled` for every cell.
+  - gate: WTB_SWARM_MODE
+    default: "shadow"
+    purpose: >
+      `shadow` (plan only, zero spend, no jobs) or `live` (enqueue
+      discovery jobs, consume budget). Defaults to shadow; live is still
+      gated by the per-day BudgetGovernor.
+  - gate: WTB_SWARM_FEEDSTOCKS
+    default: "poultry"
+    purpose: >
+      CSV of feedstock verticals the swarm owns (one desk each). Must match
+      registered specialist categories (pome / poultry / food_waste /
+      municipal_organic / agro_industrial / horeca_basin); unknown values
+      are dropped with a warning.
+  - gate: WTB_SWARM_DAILY_BUDGET_UNITS
+    default: "0"
+    purpose: >
+      Hard per-UTC-day spend ceiling in CostAwareRouter units
+      (google_places=2, brightdata=3-5, brave=1, free=0). 0 means no paid
+      spend is ever authorised (the shadow default).
+  - gate: WTB_SWARM_DAILY_USD_CEILING
+    default: "0"
+    purpose: >
+      M2 — daily real-money ($) kill-switch. The BudgetGovernor tracks
+      cumulative LLM (DeepSeek/Claude) + provider $ for the UTC day and
+      `kill_switch_tripped()` returns true once spend crosses this cap,
+      pausing the swarm. 0 = inert (uncapped — pair with a time stop).
+  - gate: WTB_SWARM_MAX_RUNTIME_HOURS
+    default: "0"
+    purpose: >
+      Wall-clock "stop by time" for the daemon — it stops cleanly at a cycle
+      boundary after N hours (state persisted, reports complete). 0 = run until
+      stopped. The full-power profile (se_asia_full) uses 12 with no $ cap.
+  - gate: WTB_SWARM_REGION_SOURCE
+    default: "fixed"
+    purpose: >
+      Flow-1 territory source. "global" (A1) walks the planet's H3 land
+      regions continent-by-continent, never repeating, instead of the single
+      default anchor. Pairs with WTB_SWARM_REGION_{RESOLUTION,RADIUS_KM,BATCH}
+      + WTB_SWARM_CONTINENT_ORDER.
+  - gate: WTB_SWARM_LAND_FILTER
+    default: "bbox"
+    purpose: >
+      A4 — land/country precision for global region sampling. "bbox" = offline
+      coarse continent boxes (free). "google" = Google reverse-geocode (precise
+      land-only + per-region country ISO-2; cached, key-gated via
+      GOOGLE_GEOCODING_API_KEY / GOOGLE_PLACES_API_KEY). Falls back to bbox when
+      no key.
+  - gate: WTB_SWARM_COUNTRY_ALLOWLIST
+    default: ""
+    purpose: >
+      Optional CSV of ISO-2 countries that restricts the global region walk to a
+      sub-region (e.g. Southeast Asia: "MY,ID,TH,VN,PH,SG,KH,LA,MM,BN,TL") without
+      walking the whole continent. A cell is sampled only if its reverse-geocoded
+      country is in this set; everything else is dropped like ocean. Empty = no
+      restriction. Requires WTB_SWARM_LAND_FILTER=google (the country source);
+      a no-op with the offline bbox filter.
+  - gate: WTB_SWARM_TYPE_DETECTION
+    default: "0"
+    purpose: >
+      A2 — per-region feedstock-type detection. When on, each region runs the
+      feedstock types detected for it (corpus priors, free) instead of the
+      fixed list; types with no specialist are surfaced as `unsupportedTypes`
+      (the A3 dynamic-expert work queue). WTB_SWARM_TYPE_DETECTION_LLM adds the
+      region-aware (paid) Claude tier.
+  - gate: WTB_SWARM_AUTO_CREATE_EXPERTS
+    default: "0"
+    purpose: >
+      A3 — the platform creates its own expert for detected feedstock types
+      that have no specialist (writes a guardrailed generated discovery-keyword
+      pack to config/discovery_keywords/_generated/; next cycle runs it). Off
+      by default; capped by WTB_SWARM_MAX_NEW_EXPERTS. Uses the template draft
+      unless WTB_SWARM_TYPE_DETECTION_LLM is on (region-aware, paid).
+
+  - gate: WTB_SWARM_SUBAGENT_DAG
+    default: "0"
+    purpose: >
+      M4 — annotate each desk run with the Discover→Enrich∥Resolve→Estimate
+      sub-agent DAG (the Model Router's per-stage model/provider/tier assignment
+      + dependency edges) under `DeskCycleReport.subAgents`. Additive /
+      observability only; the real discovery path is unchanged. Off by default.
+
+  - gate: WTB_SWARM_FEEDSTOCK_UNION
+    default: "0"
+    purpose: >
+      With type-detection on, run the UNION of the configured feedstocks and the
+      per-region detected types — i.e. every configured specialist searches every
+      region AND novel detected types still feed the A3 auto-create queue
+      (exhaustive + self-extending). Off = detected-only (adaptive). Used by the
+      se_asia_full profile.
+  - gate: WTB_SWARM_GEO_ENRICH
+    default: "0"
+    purpose: >
+      After each LIVE cycle, enrich up to WTB_SWARM_GEO_ENRICH_MAX geocoded KG
+      entities with Google geo-context (Elevation/AirQuality/Solar/Address via
+      GoogleGeoEnricher) and persist it (JSON + Neo4j). Budget-gated per entity;
+      a no-op in shadow or without the per-provider WTB_GOOGLE_*_ENABLED flags +
+      keys. Off by default.
+  - gate: WTB_SWARM_GEO_ENRICH_MAX
+    default: "25"
+    purpose: >
+      Max KG entities geo-enriched per live cycle (bounds spend + latency).
+
+  # ── Model Router (M1; opt-in tiered route+cascade; config/model_router.yaml) ──
+  # ── Swarm parallel fan-out (M3; default sequential) ──
+  - gate: WTB_SWARM_REGION_CONCURRENCY
+    default: "1"
+    purpose: >
+      M3 — how many regions the Swarm Master runs concurrently. 1 (default)
+      preserves the exact sequential sweep; >1 fans out regions under asyncio
+      with a thread pool for the IO-bound desks, bounded by this cap.
+  - gate: WTB_SWARM_DESK_CONCURRENCY
+    default: "1"
+    purpose: >
+      M3 — how many desks a Region Planner runs concurrently within one region.
+      1 (default) is sequential; >1 parallelises the per-feedstock desks.
+      Per-(provider:model) RPM rate limiters give backpressure.
+
+  - gate: WTB_MODEL_ROUTER
+    default: "0"
+    purpose: >
+      Opt-in provider-agnostic Model Router for swarm sub-agents: maps each
+      role to a tier of ordered model candidates (cheap DeepSeek for extraction
+      → Claude reserved for the Tribunal). OFF by default; the existing Claude
+      role builders + SiteScout clients are unaffected. See
+      docs/technical/model-router.md.
+  - gate: WTB_MODEL_ROUTER_CASCADE
+    default: "0"
+    purpose: >
+      When on, a low-confidence / invalid response from a cheap candidate
+      escalates cheap→premium within the tier. Off by default (single-shot
+      primary per role). Independent of WTB_MODEL_ROUTER.
+
+  # ── Additional Google Cloud APIs (M6; each opt-in, OFF by default) ──
+  # Small provider classes in src/agentic_layer/services/google_apis.py; each
+  # reuses the Places/Maps key unless a dedicated GOOGLE_<X>_API_KEY is set.
+  - gate: WTB_GOOGLE_ADDRESS_VALIDATION_ENABLED
+    default: "0"
+    purpose: >
+      Address Validation API → canonical formattedAddress + verdict, the KG
+      dedup blocking key (P3b). Off by default.
+  - gate: WTB_GOOGLE_AIR_QUALITY_ENABLED
+    default: "0"
+    purpose: >
+      Air Quality API → current AQI at a coordinate, feeding the Environmental
+      specialist's ambient-AQ hard rule. Off by default.
+  - gate: WTB_GOOGLE_SOLAR_ENABLED
+    default: "0"
+    purpose: >
+      Solar API → rooftop solar potential, an ESG optionality input to the DCF.
+      Off by default.
+  - gate: WTB_GOOGLE_ELEVATION_ENABLED
+    default: "0"
+    purpose: >
+      Elevation API → real DEM metres, replacing synthetic gradient costing.
+      Off by default.
+  - gate: WTB_GOOGLE_ROUTES_ENABLED
+    default: "0"
+    purpose: >
+      Routes API → real distance/time matrix for portfolio multi-site routing.
+      Off by default.
+
+  # ── Google Place Details enrichment (P3; opt-in, OFF by default) ──
+  - gate: WTB_GOOGLE_PLACE_DETAILS_ENABLED
+    default: "0"
+    purpose: >
+      Opt-in Google Place Details enrichment on the Top-N (reviews / photos
+      / hours / rating). Reviews citing an explicit tonnage become Tier-1
+      WEB_EVIDENCE_CITED for the specialists. OFF by default so no Place
+      Details quota is spent implicitly; uses the shared GOOGLE_PLACES_API_KEY.
+
+  # ── BrightData retirement (2026-06-04) ──
+  - gate: WTB_BRIGHTDATA_ENABLED
+    default: "0"
+    purpose: >
+      BrightData is RETIRED by default. The platform substitutes Google Places
+      (discovery) + Google Place Details (enrichment) + Overpass (free safety
+      net), and keeps Brave for web evidence. While off, every BrightData
+      provider reports `degraded`, removing it from the discovery cascade, the
+      enrichment seam, and the geocoding cascade at once. Set to "1" to opt
+      back in (BrightData also failed silently in production — run
+      20260602T160535Z).
+
+reserved_after_freeze:
+  # Operators who NEED to set one of these post-freeze should record
+  # the reason in the run log and notify the PO. CI does not block
+  # but the audit checklist surfaces every override.
+  - gate: WTB_CIRCUIT_BREAKER_DISABLE
+    default: "0"
+    purpose: >
+      Emergency escape hatch for the breaker. Turning this on lets
+      the pipeline run despite breaker failures; outputs are flagged.
